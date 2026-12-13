@@ -10,7 +10,7 @@ $old  = Join-Path $env:LOCALAPPDATA 'OperaShield'   # pre-rename install locatio
 $tmp  = Join-Path $env:TEMP ("vantashield-" + [guid]::NewGuid())
 $zip  = "$tmp.zip"
 Write-Host "Downloading Vanta Shield..." -ForegroundColor Cyan
-Invoke-WebRequest -UseBasicParsing 'https://github.com/unknownleaves/operashield/archive/refs/heads/main.zip' -OutFile $zip
+Invoke-WebRequest -UseBasicParsing 'https://github.com/unknownleaves/vanta-shield/archive/refs/heads/main.zip' -OutFile $zip
 Expand-Archive -Path $zip -DestinationPath $tmp -Force
 $src = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'src'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null

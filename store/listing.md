@@ -33,15 +33,15 @@ YOUR CONTROLS
 • Count of what was blocked on each page
 
 PRIVACY
-No data collection, no analytics, no accounts. Open source (GPLv3): https://github.com/unknownleaves/operashield
+No data collection, no analytics, no accounts. Open source (GPLv3): https://github.com/unknownleaves/vanta-shield
 
 TIP: For the strongest anti-adblock protection, switch on "Allow user scripts" for Vanta Shield. The welcome page shows you how.
 
 ## Privacy policy URL
-https://github.com/unknownleaves/operashield/blob/main/PRIVACY.md
+https://github.com/unknownleaves/vanta-shield/blob/main/PRIVACY.md
 
 ## Homepage / support URL
-https://github.com/unknownleaves/operashield
+https://github.com/unknownleaves/vanta-shield
 
 ## Single purpose (Chrome Web Store)
 Block ads, trackers and malicious sites, and remove ad-related page elements, while the user browses.

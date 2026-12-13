@@ -11,7 +11,7 @@ Store links will appear here once the listings are approved. Until then, package
 Paste into PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/unknownleaves/operashield/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/unknownleaves/vanta-shield/main/install.ps1 | iex
 ```
 
 The script downloads the extension, loads it into Opera (Developer mode → Load unpacked) and switches on **Allow user scripts**. Run the same line again to update.

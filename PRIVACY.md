@@ -22,4 +22,4 @@ Vanta Shield is an ad, tracker and malware blocker. **It does not collect, store
 - **alarms:** to refresh filter lists daily.
 
 ## Contact
-Open an issue at https://github.com/unknownleaves/operashield/issues
+Open an issue at https://github.com/unknownleaves/vanta-shield/issues

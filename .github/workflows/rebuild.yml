@@ -19,7 +19,7 @@ jobs:
         run: node tools/build-static.mjs
       - name: Commit if changed
         run: |
-          git config user.name "operashield-bot"
-          git config user.email "operashield-bot@users.noreply.github.com"
+          git config user.name "vanta-shield-bot"
+          git config user.email "vanta-shield-bot@users.noreply.github.com"
           git add -A src
           git diff --cached --quiet || (git commit -m "Daily ruleset rebuild" && git push)
