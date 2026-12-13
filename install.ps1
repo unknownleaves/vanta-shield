@@ -22,6 +22,22 @@ $hadOld = Test-Path $old
 if ($hadOld) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
 Set-Clipboard -Value $dest
 
+# Already installed from this folder? Then the new files are all that's needed:
+# Vanta Shield 2.1.4+ notices them and reloads itself within a minute.
+$already = $false
+Get-ChildItem (Join-Path $env:APPDATA 'Opera Software') -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+  foreach ($p in @('Secure Preferences', 'Preferences', 'Default\Secure Preferences', 'Default\Preferences')) {
+    $f = Join-Path $_.FullName $p
+    if ((Test-Path $f) -and ((Get-Content $f -Raw -ErrorAction SilentlyContinue) -match 'Local\\\\VantaShield')) { $already = $true }
+  }
+}
+if ($already) {
+  Write-Host ""
+  Write-Host "Vanta Shield is already installed in Opera, so it's updated." -ForegroundColor Green
+  Write-Host "It reloads itself within a minute. (On older versions, click the reload arrow on its card once.)"
+  return
+}
+
 # ---------- 2. Open Opera's Extensions page ----------
 $opera = @(
   "$env:LOCALAPPDATA\Programs\Opera\opera.exe",

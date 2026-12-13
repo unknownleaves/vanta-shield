@@ -636,8 +636,17 @@ chrome.runtime.onInstalled.addListener(async details => {
   await ensureFresh();
 });
 chrome.runtime.onStartup.addListener(async () => { await registerYouTube(); await ensureFresh(); });
+// Folder installs (not store installs): when the installer drops newer files in place,
+// reload so they take effect without the user clicking anything.
+async function checkDiskVersion() {
+  try {
+    const m = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json();
+    if (m.version && m.version !== chrome.runtime.getManifest().version) chrome.runtime.reload();
+  } catch {}
+}
 chrome.alarms.onAlarm.addListener(async a => {
   if (a.name === 'update') updateFilters();
+  if (a.name === 'usercheck') checkDiskVersion();
   // Pick up "Allow user scripts" being switched on without needing a restart.
   if (a.name === 'usercheck' && await userScriptsOK()) {
     const regs = await chrome.userScripts.getScripts();
