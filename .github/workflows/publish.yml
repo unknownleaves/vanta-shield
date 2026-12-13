@@ -9,6 +9,13 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,17 +30,9 @@ jobs:
         run: gh release create "v${{ steps.v.outputs.version }}" dist/*.zip --title "Vanta Shield ${{ steps.v.outputs.version }}" --notes "Automated build with the latest filter rulesets." || true
       - name: Chrome Web Store
         if: ${{ env.CWS_EXTENSION_ID != '' }}
-        env:
-          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
-          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
         run: npx --yes chrome-webstore-upload-cli upload --source dist/vanta-shield-chromium-${{ steps.v.outputs.version }}.zip --extension-id "$CWS_EXTENSION_ID" --client-id "$CWS_CLIENT_ID" --client-secret "$CWS_CLIENT_SECRET" --refresh-token "$CWS_REFRESH_TOKEN" --auto-publish
       - name: Firefox Add-ons
         if: ${{ env.AMO_JWT_ISSUER != '' }}
-        env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
           git archive --format=zip -o /tmp/source.zip HEAD
           npx web-ext sign --channel listed --source-dir dist/firefox --upload-source-code /tmp/source.zip --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --approval-timeout 0
