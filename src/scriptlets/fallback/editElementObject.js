@@ -893,4 +893,4 @@ function sleepFn(ms = 0) {
 function editElementObject(...args) {
     editElementObjectFn(false, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["editElementObject"]=editElementObject;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["editElementObject"]=editElementObject;})();

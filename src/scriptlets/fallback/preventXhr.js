@@ -542,4 +542,4 @@ function proxyApplyFn(
 function preventXhr(...args) {
     preventXhrFn(false, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventXhr"]=preventXhr;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventXhr"]=preventXhr;})();

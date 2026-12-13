@@ -1,8 +1,8 @@
 // Procedural cosmetic filtering: hides elements by text, computed style, ancestry, XPath, etc.
 // Filters arrive from the background as uBlock-syntax selector strings.
 (() => {
-  if (window.__operaShieldCosmetic) return;
-  window.__operaShieldCosmetic = true;
+  if (window.__vantaShieldCosmetic) return;
+  window.__vantaShieldCosmetic = true;
   if (!/^https?:/.test(location.protocol)) return;
 
   const token = 'data-os' + Math.random().toString(36).slice(2, 8);
@@ -205,5 +205,5 @@
   });
 
   // Exposed for tests.
-  window.__operaShieldCompile = compile;
+  window.__vantaShieldCompile = compile;
 })();

@@ -212,4 +212,4 @@ function adjustSetTimeout(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["adjustSetTimeout"]=adjustSetTimeout;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["adjustSetTimeout"]=adjustSetTimeout;})();

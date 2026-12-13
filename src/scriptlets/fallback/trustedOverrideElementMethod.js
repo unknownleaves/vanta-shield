@@ -367,4 +367,4 @@ function trustedOverrideElementMethod(
         return validateConstantFn(true, disposition, extraArgs);
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedOverrideElementMethod"]=trustedOverrideElementMethod;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedOverrideElementMethod"]=trustedOverrideElementMethod;})();

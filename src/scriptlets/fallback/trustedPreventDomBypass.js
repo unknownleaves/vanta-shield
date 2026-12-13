@@ -325,4 +325,4 @@ function trustedPreventDomBypass(
         return r;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedPreventDomBypass"]=trustedPreventDomBypass;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedPreventDomBypass"]=trustedPreventDomBypass;})();

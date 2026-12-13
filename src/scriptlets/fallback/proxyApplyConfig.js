@@ -10,4 +10,4 @@ function proxyApplyConfig(config = '') {
     } catch {
     }
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["proxyApplyConfig"]=proxyApplyConfig;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["proxyApplyConfig"]=proxyApplyConfig;})();

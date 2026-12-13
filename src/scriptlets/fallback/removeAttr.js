@@ -320,4 +320,4 @@ function removeAttr(
     };
     runAt(( ) => { start(); }, safe.String_split.call(behavior, /\s+/));
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["removeAttr"]=removeAttr;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["removeAttr"]=removeAttr;})();

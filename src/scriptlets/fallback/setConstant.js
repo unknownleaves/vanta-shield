@@ -419,4 +419,4 @@ function setConstant(
 ) {
     setConstantFn(false, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["setConstant"]=setConstant;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["setConstant"]=setConstant;})();

@@ -42,7 +42,7 @@ for (const e of builtinScriptlets) {
   const id = e.fn.name;
   const deps = [...closure(e.name)].map(d => byName.get(d).fn.name);
   const code = `${header}(function(){const scriptletGlobals={};\n${deps.map(d => fns[d]).join('\n')}\n${fns[id]}\n` +
-    `const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))[${JSON.stringify(id)}]=${id};})();\n`;
+    `const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))[${JSON.stringify(id)}]=${id};})();\n`;
   fs.writeFileSync(path.join(out, `scriptlets/fallback/${id}.js`), code);
   files[id] = `scriptlets/fallback/${id}.js`;
 }

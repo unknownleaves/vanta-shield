@@ -1,1 +1,1 @@
-{ "name": "operashield", "private": true, "type": "module" }
+{"name":"vanta-shield","private":true,"type":"module","devDependencies":{"esbuild":"^0.28.2","web-ext":"^10.10.0"}}

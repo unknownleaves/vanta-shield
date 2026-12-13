@@ -406,4 +406,4 @@ function preventClipboardWrite(matches = '', ...varargs) {
         });
     }, 'interactive')
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventClipboardWrite"]=preventClipboardWrite;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventClipboardWrite"]=preventClipboardWrite;})();

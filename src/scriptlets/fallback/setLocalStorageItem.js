@@ -295,4 +295,4 @@ function setLocalStorageItem(key = '', value = '', ...varargs) {
     const options = safe.parseVarargs(varargs)
     setLocalStorageItemFn('local', false, key, value, options);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["setLocalStorageItem"]=setLocalStorageItem;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["setLocalStorageItem"]=setLocalStorageItem;})();

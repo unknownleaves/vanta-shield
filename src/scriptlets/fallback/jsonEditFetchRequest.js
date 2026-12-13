@@ -963,4 +963,4 @@ function proxyApplyFn(
 function jsonEditFetchRequest(jsonq = '', ...args) {
     jsonEditFetchRequestFn(false, jsonq, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonEditFetchRequest"]=jsonEditFetchRequest;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonEditFetchRequest"]=jsonEditFetchRequest;})();

@@ -878,4 +878,4 @@ function safeSelf() {
 function editThisObject(...args) {
     editThisObjectFn(false, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["editThisObject"]=editThisObject;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["editThisObject"]=editThisObject;})();

@@ -71,9 +71,11 @@ for (const el of document.querySelectorAll('[data-key]')) {
 
 $('myFilters').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
+const OPTIONAL_US = (chrome.runtime.getManifest().optional_permissions || []).includes('userScripts');
+if (OPTIONAL_US) $('openDetails').textContent = 'Allow anti-adblock scripts';
 $('openDetails').addEventListener('click', async () => {
-  const s = await send({ type: 'getState', tabId });
-  chrome.tabs.create({ url: `chrome://extensions/?id=${s.extId}` });
+  if (OPTIONAL_US) { try { await chrome.permissions.request({ permissions: ['userScripts'] }); } catch {} render(); return; }
+  chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 });
 
 $('resetUser').addEventListener('click', async () => {

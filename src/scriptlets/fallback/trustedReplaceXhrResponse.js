@@ -294,4 +294,4 @@ function trustedReplaceXhrResponse(
         }
     };
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceXhrResponse"]=trustedReplaceXhrResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceXhrResponse"]=trustedReplaceXhrResponse;})();

@@ -281,4 +281,4 @@ function removeClass(
         start();
     }, /\bcomplete\b/.test(behavior) ? 'idle' : 'loading');
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["removeClass"]=removeClass;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["removeClass"]=removeClass;})();

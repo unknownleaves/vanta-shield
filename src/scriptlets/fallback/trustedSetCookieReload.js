@@ -314,4 +314,4 @@ function getCookieFn(
 function trustedSetCookieReload(name, value, offsetExpiresSec, path, ...args) {
     trustedSetCookie(name, value, offsetExpiresSec, path, 'reload', '1', ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedSetCookieReload"]=trustedSetCookieReload;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedSetCookieReload"]=trustedSetCookieReload;})();

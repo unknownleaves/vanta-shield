@@ -368,4 +368,4 @@ function noWindowOpenIf(
         return popup;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["noWindowOpenIf"]=noWindowOpenIf;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["noWindowOpenIf"]=noWindowOpenIf;})();

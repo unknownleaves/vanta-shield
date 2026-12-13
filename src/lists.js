@@ -1,4 +1,4 @@
-// Filter lists used by OperaShield.
+// Filter lists used by Vanta Shield.
 const GH = 'https://raw.githubusercontent.com';
 const UA = `${GH}/uBlockOrigin/uAssets/master/filters`;
 const AG = `${GH}/AdguardTeam/FiltersRegistry/master/platforms/extension/ublock/filters`;

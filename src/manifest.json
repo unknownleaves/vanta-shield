@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "OperaShield",
+  "name": "Vanta Shield",
   "version": "2.0.0",
-  "description": "Ad, tracker and malware blocker for Opera with uBlock-grade filtering, AdGuard lists, scriptlets and YouTube ad removal.",
+  "description": "Fast ad, tracker and malware blocker: uBlock-grade filters, AdGuard lists, anti-adblock fixes and YouTube ad removal.",
   "minimum_chrome_version": "121",
   "icons": {
     "16": "icons/16.png",
@@ -11,7 +11,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "OperaShield",
+    "default_title": "Vanta Shield",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/16.png",
@@ -39,14 +39,34 @@
   "declarative_net_request": {
     "rule_resources": [
       {
-        "id": "ag-base",
+        "id": "ag-base-1",
         "enabled": false,
-        "path": "rulesets/ag-base.json"
+        "path": "rulesets/ag-base-1.json"
       },
       {
-        "id": "ag-tracking",
+        "id": "ag-tracking-1",
         "enabled": false,
-        "path": "rulesets/ag-tracking.json"
+        "path": "rulesets/ag-tracking-1.json"
+      },
+      {
+        "id": "ag-tracking-2",
+        "enabled": false,
+        "path": "rulesets/ag-tracking-2.json"
+      },
+      {
+        "id": "ag-tracking-3",
+        "enabled": false,
+        "path": "rulesets/ag-tracking-3.json"
+      },
+      {
+        "id": "ag-tracking-4",
+        "enabled": false,
+        "path": "rulesets/ag-tracking-4.json"
+      },
+      {
+        "id": "ag-tracking-5",
+        "enabled": false,
+        "path": "rulesets/ag-tracking-5.json"
       }
     ]
   },
@@ -74,5 +94,7 @@
       "use_dynamic_url": false
     }
   ],
-  "options_page": "options.html"
+  "options_page": "options.html",
+  "short_name": "Vanta Shield",
+  "homepage_url": "https://github.com/unknownleaves/operashield"
 }

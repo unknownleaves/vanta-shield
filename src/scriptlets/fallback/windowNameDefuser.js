@@ -6,4 +6,4 @@ function windowNameDefuser() {
         window.name = '';
     }
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["windowNameDefuser"]=windowNameDefuser;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["windowNameDefuser"]=windowNameDefuser;})();

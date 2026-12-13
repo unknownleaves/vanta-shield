@@ -320,4 +320,4 @@ function parsePropertiesToMatchFn(propsToMatch, implicit = '') {
 function trustedReplaceFetchResponse(...args) {
     replaceFetchResponseFn(true, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceFetchResponse"]=trustedReplaceFetchResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceFetchResponse"]=trustedReplaceFetchResponse;})();

@@ -339,4 +339,4 @@ function preventSetTimeout(
         return context.reflect();
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventSetTimeout"]=preventSetTimeout;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventSetTimeout"]=preventSetTimeout;})();

@@ -295,4 +295,4 @@ function setSessionStorageItem(key = '', value = '', ...varargs) {
     const options = safe.parseVarargs(varargs)
     setLocalStorageItemFn('session', false, key, value, options);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["setSessionStorageItem"]=setSessionStorageItem;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["setSessionStorageItem"]=setSessionStorageItem;})();

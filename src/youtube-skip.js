@@ -10,9 +10,9 @@
     ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"]
     { display: none !important; }`;
   const addStyle = () => {
-    if (document.getElementById('operashield-yt')) return;
+    if (document.getElementById('vantashield-yt')) return;
     const s = document.createElement('style');
-    s.id = 'operashield-yt';
+    s.id = 'vantashield-yt';
     s.textContent = css;
     (document.head || document.documentElement).appendChild(s);
   };

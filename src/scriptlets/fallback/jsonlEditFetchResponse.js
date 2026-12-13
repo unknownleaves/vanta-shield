@@ -1007,4 +1007,4 @@ function proxyApplyFn(
 function jsonlEditFetchResponse(jsonq = '', ...args) {
     jsonlEditFetchResponseFn(false, jsonq, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonlEditFetchResponse"]=jsonlEditFetchResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonlEditFetchResponse"]=jsonlEditFetchResponse;})();

@@ -893,4 +893,4 @@ function sleepFn(ms = 0) {
 function trustedEditElementObject(...args) {
     editElementObjectFn(true, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedEditElementObject"]=trustedEditElementObject;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedEditElementObject"]=trustedEditElementObject;})();

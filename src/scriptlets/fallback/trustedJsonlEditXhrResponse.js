@@ -877,4 +877,4 @@ function parsePropertiesToMatchFn(propsToMatch, implicit = '') {
 function trustedJsonlEditXhrResponse(jsonq = '', ...args) {
     jsonlEditXhrResponseFn(true, jsonq, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedJsonlEditXhrResponse"]=trustedJsonlEditXhrResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedJsonlEditXhrResponse"]=trustedJsonlEditXhrResponse;})();

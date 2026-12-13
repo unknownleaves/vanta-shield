@@ -16,4 +16,4 @@ function multiup() {
     };
     document.addEventListener('click', handler, { capture: true });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["multiup"]=multiup;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["multiup"]=multiup;})();

@@ -434,4 +434,4 @@ function trustedClickElement(
 
     runAtHtmlElementFn(process);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedClickElement"]=trustedClickElement;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedClickElement"]=trustedClickElement;})();

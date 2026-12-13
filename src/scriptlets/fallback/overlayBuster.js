@@ -51,4 +51,4 @@ function overlayBuster(allFrames) {
         domReady();
     }
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["overlayBuster"]=overlayBuster;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["overlayBuster"]=overlayBuster;})();

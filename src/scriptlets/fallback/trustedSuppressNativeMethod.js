@@ -410,4 +410,4 @@ function trustedSuppressNativeMethod(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedSuppressNativeMethod"]=trustedSuppressNativeMethod;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedSuppressNativeMethod"]=trustedSuppressNativeMethod;})();

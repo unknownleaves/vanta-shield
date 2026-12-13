@@ -850,4 +850,4 @@ function trapPropertyFn(propChain, handler, options = {}) {
 function trustedEditObjectOnGetter(...args) {
     editObjectOnGetterFn(true, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedEditObjectOnGetter"]=trustedEditObjectOnGetter;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedEditObjectOnGetter"]=trustedEditObjectOnGetter;})();

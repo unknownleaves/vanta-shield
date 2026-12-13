@@ -832,4 +832,4 @@ function parsePropertiesToMatchFn(propsToMatch, implicit = '') {
 function jsonEditXhrRequest(jsonq = '', ...args) {
     jsonEditXhrRequestFn(false, jsonq, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonEditXhrRequest"]=jsonEditXhrRequest;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonEditXhrRequest"]=jsonEditXhrRequest;})();

@@ -471,4 +471,4 @@ function jsonPruneXhrResponse(
         }
     };
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonPruneXhrResponse"]=jsonPruneXhrResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonPruneXhrResponse"]=jsonPruneXhrResponse;})();

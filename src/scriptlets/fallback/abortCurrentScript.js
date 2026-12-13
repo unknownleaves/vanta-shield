@@ -351,4 +351,4 @@ function abortCurrentScript(...args) {
         abortCurrentScriptFn(...args);
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["abortCurrentScript"]=abortCurrentScript;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["abortCurrentScript"]=abortCurrentScript;})();

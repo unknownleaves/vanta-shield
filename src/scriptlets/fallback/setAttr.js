@@ -303,4 +303,4 @@ function setAttr(
     const options = safe.parseVarargs(varargs);
     setAttrFn(false, logPrefix, selector, attr, value, options);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["setAttr"]=setAttr;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["setAttr"]=setAttr;})();

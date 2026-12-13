@@ -478,4 +478,4 @@ function jsonPrune(
         return objAfter;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonPrune"]=jsonPrune;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonPrune"]=jsonPrune;})();

@@ -404,4 +404,4 @@ function preventAddEventListener(
         }
     }, extraArgs.runAt);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventAddEventListener"]=preventAddEventListener;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventAddEventListener"]=preventAddEventListener;})();

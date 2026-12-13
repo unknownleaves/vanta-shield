@@ -898,4 +898,4 @@ function safeSelf() {
 function editInboundObject(propChain = '', argPos = '', jsonq = '') {
     editInboundObjectFn(false, propChain, argPos, jsonq);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["editInboundObject"]=editInboundObject;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["editInboundObject"]=editInboundObject;})();

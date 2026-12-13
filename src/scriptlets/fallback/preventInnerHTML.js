@@ -243,4 +243,4 @@ function preventInnerHTML(
 ) {
     freezeElementProperty('innerHTML', selector, pattern);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventInnerHTML"]=preventInnerHTML;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventInnerHTML"]=preventInnerHTML;})();

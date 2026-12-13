@@ -211,4 +211,4 @@ function preventDialog(
         subtree: true,
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventDialog"]=preventDialog;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventDialog"]=preventDialog;})();

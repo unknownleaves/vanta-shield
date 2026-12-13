@@ -1,7 +1,7 @@
 // Element picker: hover to highlight, click to hide permanently on this site, Esc to cancel.
 (() => {
-  if (window.__operaShieldPicker) return;
-  window.__operaShieldPicker = true;
+  if (window.__vantaShieldPicker) return;
+  window.__vantaShieldPicker = true;
 
   const root = document.createElement('div');
   root.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
@@ -100,7 +100,7 @@
     document.removeEventListener('click', onClick, true);
     document.removeEventListener('keydown', onKey, true);
     root.remove();
-    window.__operaShieldPicker = false;
+    window.__vantaShieldPicker = false;
   }
   document.addEventListener('mousemove', onMove, true);
   document.addEventListener('click', onClick, true);

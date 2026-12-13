@@ -14,4 +14,4 @@ function disableNewtabLinks() {
         }
     }, { capture: true });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["disableNewtabLinks"]=disableNewtabLinks;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["disableNewtabLinks"]=disableNewtabLinks;})();

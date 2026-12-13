@@ -257,4 +257,4 @@ function removeCookie(
         }, { passive: true });
     }
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["removeCookie"]=removeCookie;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["removeCookie"]=removeCookie;})();

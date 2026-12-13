@@ -297,4 +297,4 @@ function trustedCreateHTML(
     };
     runAt(start, extraArgs.runAt || 'loading');
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedCreateHTML"]=trustedCreateHTML;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedCreateHTML"]=trustedCreateHTML;})();

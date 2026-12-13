@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Welcome to Vanta Shield</title>
+<style>
+  :root { --bg:#0e1013; --card:#171a1f; --line:#252931; --text:#eef0f3; --dim:#8b92a0; --red:#e5484d; --green:#30a46c; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:720px; margin:56px auto; padding:0 24px; }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:6px; }
+  header img { width:44px; height:44px; }
+  h1 { font-size:28px; margin:0; letter-spacing:-.3px; }
+  .lead { color:var(--dim); margin:0 0 28px; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:14px; display:grid; grid-template-columns:32px 1fr; gap:14px; }
+  .num { width:28px; height:28px; border-radius:50%; background:#262a33; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  .done .num { background:var(--green); }
+  h2 { font-size:16px; margin:2px 0 4px; }
+  p { margin:0; color:var(--dim); }
+  button { margin-top:12px; font:inherit; font-size:14px; color:#fff; background:var(--red); border:0; border-radius:8px; padding:8px 16px; cursor:pointer; }
+  .status { margin-top:10px; font-size:13px; }
+  .ok { color:#6fd39d; } .wait { color:#f1c27a; }
+  code { background:#22262d; padding:1px 6px; border-radius:5px; color:#ffb3b5; }
+</style></head>
+<body><main>
+  <header><img src="icons/128.png" alt=""><h1>Vanta Shield is on</h1></header>
+  <p class="lead">Ads, trackers and malware sites are already being blocked. Three quick steps get you the rest.</p>
+
+  <section class="step" id="s1">
+    <div class="num">1</div>
+    <div>
+      <h2>Turn on full power</h2>
+      <p>Switch on <b>Allow user scripts</b> for Vanta Shield. It lets anti-adblock fixes run before a page's own scripts. Without it, sites that nag "please disable your adblocker" are more likely to get through.</p>
+      <button id="openDetails">Open Vanta Shield settings</button>
+      <div class="status" id="usStatus"></div>
+    </div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="num">2</div>
+    <div>
+      <h2>Turn off your browser's own ad blocker</h2>
+      <p>Two blockers fight each other. In <b>Opera</b>: Settings → Privacy protection → <code>Block ads</code> off. In <b>Brave</b>: lower Shields to "Allow ads" for best results. Chrome and Edge need nothing.</p>
+    </div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="num">3</div>
+    <div>
+      <h2>Pin it to your toolbar</h2>
+      <p>Click the puzzle-piece icon and pin Vanta Shield. The popup lets you pause it on a site, hide any leftover element, and see what was blocked.</p>
+      <div class="status" id="filters"></div>
+    </div>
+  </section>
+</main><script src="welcome.js"></script></body></html>

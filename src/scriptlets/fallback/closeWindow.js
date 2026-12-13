@@ -205,4 +205,4 @@ function closeWindow(
         console.log(ex);
     }
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["closeWindow"]=closeWindow;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["closeWindow"]=closeWindow;})();

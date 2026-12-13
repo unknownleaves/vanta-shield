@@ -213,4 +213,4 @@ function callNothrow(
         },
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["callNothrow"]=callNothrow;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["callNothrow"]=callNothrow;})();

@@ -299,4 +299,4 @@ function abortOnStackTrace(
     const owner = window;
     makeProxy(owner, chain);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["abortOnStackTrace"]=abortOnStackTrace;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["abortOnStackTrace"]=abortOnStackTrace;})();

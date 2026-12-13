@@ -460,4 +460,4 @@ function evaldataPrune(
         return after || before;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["evaldataPrune"]=evaldataPrune;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["evaldataPrune"]=evaldataPrune;})();

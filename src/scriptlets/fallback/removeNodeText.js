@@ -339,4 +339,4 @@ function removeNodeText(
 ) {
     replaceNodeTextFn(nodeName, '', '', 'includes', includes || '', ...extraArgs);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["removeNodeText"]=removeNodeText;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["removeNodeText"]=removeNodeText;})();

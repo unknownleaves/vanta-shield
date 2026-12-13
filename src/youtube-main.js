@@ -1,8 +1,8 @@
 // Runs in YouTube's own page context. Removes ad data from player responses
 // before the player sees it, so most ads never load at all.
 (() => {
-  if (window.__operaShieldYT) return;
-  window.__operaShieldYT = true;
+  if (window.__vantaShieldYT) return;
+  window.__vantaShieldYT = true;
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
 
   const prune = (o, depth = 0) => {

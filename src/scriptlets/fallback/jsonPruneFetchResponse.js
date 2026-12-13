@@ -486,4 +486,4 @@ function jsonPruneFetchResponse(
         apply: applyHandler
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonPruneFetchResponse"]=jsonPruneFetchResponse;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonPruneFetchResponse"]=jsonPruneFetchResponse;})();

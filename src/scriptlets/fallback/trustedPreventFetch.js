@@ -490,4 +490,4 @@ function proxyApplyFn(
 function trustedPreventFetch(...args) {
     preventFetchFn(true, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedPreventFetch"]=trustedPreventFetch;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedPreventFetch"]=trustedPreventFetch;})();

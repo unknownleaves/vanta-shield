@@ -295,4 +295,4 @@ function trustedSetSessionStorageItem(key = '', value = '', ...varargs) {
     const options = safe.parseVarargs(varargs)
     setLocalStorageItemFn('session', true, key, value, options);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedSetSessionStorageItem"]=trustedSetSessionStorageItem;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedSetSessionStorageItem"]=trustedSetSessionStorageItem;})();

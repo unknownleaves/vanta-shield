@@ -470,4 +470,4 @@ function trustedPruneOutboundObject(
         return objAfter || objBefore;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedPruneOutboundObject"]=trustedPruneOutboundObject;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedPruneOutboundObject"]=trustedPruneOutboundObject;})();

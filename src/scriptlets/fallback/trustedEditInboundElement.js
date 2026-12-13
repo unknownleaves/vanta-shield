@@ -887,4 +887,4 @@ function safeSelf() {
 function trustedEditInboundElement(...args) {
     editInboundElementFn(true, ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedEditInboundElement"]=trustedEditInboundElement;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedEditInboundElement"]=trustedEditInboundElement;})();

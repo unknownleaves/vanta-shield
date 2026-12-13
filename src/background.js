@@ -9,6 +9,14 @@ const USER_RULE_BASE = 900_000;
 const UPDATE_EVERY_MIN = 24 * 60;
 const DEFAULT_SETTINGS = { cookies: true, annoyances: false, youtube: true, adguard: true, adguardTracking: true };
 
+// Browsers differ in how many dynamic rules an extension may add (Chromium 30k, Firefox 5k).
+const DNR = chrome.declarativeNetRequest;
+const DYN_MAX = DNR.MAX_NUMBER_OF_DYNAMIC_RULES || DNR.MAX_NUMBER_OF_DYNAMIC_AND_SESSION_RULES || 5000;
+const HAS_STATIC_CORE = (chrome.runtime.getManifest().declarative_net_request?.rule_resources || []).some(r => r.id.startsWith('core-'));
+// When the dynamic budget is small, core network rules come from the bundled 'core' ruleset instead.
+const USE_STATIC_CORE = HAS_STATIC_CORE && DYN_MAX < 20000;
+const CORE_BUDGET = Math.max(1000, Math.min(29000, DYN_MAX - 1500));
+
 const get = async (k, d) => (await chrome.storage.local.get(k))[k] ?? d;
 const set = (k, v) => chrome.storage.local.set({ [k]: v });
 
@@ -76,8 +84,8 @@ async function doUpdate() {
   await set('status', { state: 'updating', at: Date.now() });
   const opts = await settings();
   redirectMap ??= await (await fetch(chrome.runtime.getURL('war/map.json'))).json();
-  const core = new Compiler({ maxRules: 29000, maxRegex: 900, redirects: redirectMap, scriptlets: SCRIPTLETS });
-  core.addList(TRACKING_PARAMS.map(p => `$removeparam=${p}`).join('\n'));
+  const core = new Compiler({ maxRules: CORE_BUDGET, maxRegex: Math.min(900, Math.floor(CORE_BUDGET / 10)), maxUnsafe: Math.min(4500, Math.floor(CORE_BUDGET / 2)), redirects: redirectMap, scriptlets: SCRIPTLETS });
+  if (!USE_STATIC_CORE) core.addList(TRACKING_PARAMS.map(p => `$removeparam=${p}`).join('\n'));
   const loaded = [], failed = [];
   for (const list of LISTS) {
     if (list.option && !opts[list.option]) continue;
@@ -85,7 +93,7 @@ async function doUpdate() {
       const parts = await fetchWithIncludes(list.urls);
       core.trusted = !!list.trusted;
       for (const t of parts) {
-        if (list.role === 'static') {
+        if (list.role === 'static' || (USE_STATIC_CORE && list.role === 'core')) {
           for (const line of preprocess(t).lines) if (COSMETIC_LINE.test(line)) core.addLine(line);
         } else core.addList(t, { trusted: !!list.trusted });
       }
@@ -122,10 +130,12 @@ async function dropUnsupportedRegex(rules) {
   const out = [];
   for (const r of rules) {
     if (r.condition.regexFilter) {
-      try {
-        const res = await chrome.declarativeNetRequest.isRegexSupported({ regex: r.condition.regexFilter, isCaseSensitive: !!r.condition.isUrlFilterCaseSensitive });
-        if (!res.isSupported) continue;
-      } catch { continue; }
+      if (typeof DNR.isRegexSupported === 'function') {
+        try {
+          const res = await DNR.isRegexSupported({ regex: r.condition.regexFilter, isCaseSensitive: !!r.condition.isUrlFilterCaseSensitive });
+          if (!res.isSupported) continue;
+        } catch { continue; }
+      }
     }
     out.push(r);
   }
@@ -175,10 +185,11 @@ async function compileUserFilters() {
 async function applyStaticRulesets() {
   const opts = await settings();
   const manifestIds = (chrome.runtime.getManifest().declarative_net_request?.rule_resources || []).map(r => r.id);
-  const want = new Set();
-  for (const [opt, ids] of Object.entries(STATIC_FOR_OPTION)) if (opts[opt]) ids.forEach(i => want.add(i));
-  const enable = manifestIds.filter(id => want.has(id));
-  const disable = manifestIds.filter(id => !want.has(id));
+  const prefixes = USE_STATIC_CORE ? ['core'] : [];
+  for (const [opt, ids] of Object.entries(STATIC_FOR_OPTION)) if (opts[opt]) prefixes.push(...ids);
+  const wanted = id => prefixes.some(p => id === p || id.startsWith(p + '-'));
+  const enable = manifestIds.filter(wanted);
+  const disable = manifestIds.filter(id => !wanted(id));
   try { await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: enable, disableRulesetIds: disable }); }
   catch {
     await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: disable }).catch(() => {});
@@ -295,7 +306,7 @@ async function injectScriptletsFallback(tabId, frameId, url) {
       await chrome.scripting.executeScript({
         target, world, injectImmediately: true, args: [fn, list],
         func: (name, argLists) => {
-          const k = Symbol.for('operashield.scriptlets');
+          const k = Symbol.for('vantashield.scriptlets');
           const f = self[k] && self[k][name];
           if (!f) return;
           for (const a of argLists) { try { f(...a); } catch {} }
@@ -407,22 +418,44 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
 });
 
 // ---------- counters ----------
+// Unpacked installs get a live hook (onRuleMatchedDebug). Store installs don't, so there we
+// read matched rules per tab when a page is left or the popup asks.
+const DEBUG_HOOK = !!chrome.declarativeNetRequest.onRuleMatchedDebug;
 const tabCounts = new Map();
+const navStart = new Map();
 let total = null, totalDirty = false, allowIds = null;
-function bump(tabId) {
-  if (tabId >= 0) tabCounts.set(tabId, (tabCounts.get(tabId) || 0) + 1);
-  total++; totalDirty = true;
+async function isBlockRule(ruleId, rulesetId) {
+  if (ruleId >= PAUSE_RULE_ID) return false;
+  if (rulesetId === '_dynamic') { allowIds ??= new Set(await get('allowIds', [])); return !allowIds.has(ruleId); }
+  return ruleId < STATIC_ALLOW_ID_BASE;
 }
-chrome.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0) tabCounts.set(d.tabId, 0); });
-chrome.tabs.onRemoved.addListener(id => tabCounts.delete(id));
-if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
+async function matchedCount(tabId) {
+  try {
+    const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId, minTimeStamp: navStart.get(tabId) || 0 });
+    let n = 0;
+    for (const m of rulesMatchedInfo) if (await isBlockRule(m.rule.ruleId, m.rule.rulesetId)) n++;
+    return n;
+  } catch { return null; }
+}
+function bump(tabId, n = 1) {
+  if (tabId >= 0) tabCounts.set(tabId, (tabCounts.get(tabId) || 0) + n);
+  total += n; totalDirty = true;
+}
+async function flushTab(tabId) {
+  if (DEBUG_HOOK) return;
+  const n = await matchedCount(tabId);
+  if (n) { if (total === null) total = await get('total', 0); total += n; totalDirty = true; }
+}
+chrome.webNavigation.onBeforeNavigate.addListener(async d => {
+  if (d.frameId !== 0) return;
+  await flushTab(d.tabId);
+  tabCounts.set(d.tabId, 0);
+  navStart.set(d.tabId, Date.now());
+});
+chrome.tabs.onRemoved.addListener(async id => { await flushTab(id); tabCounts.delete(id); navStart.delete(id); });
+if (DEBUG_HOOK) {
   chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(async info => {
-    const { ruleId, rulesetId } = info.rule;
-    if (ruleId >= PAUSE_RULE_ID) return;
-    if (rulesetId === '_dynamic') {
-      allowIds ??= new Set(await get('allowIds', []));
-      if (allowIds.has(ruleId)) return;
-    } else if (ruleId >= STATIC_ALLOW_ID_BASE) return;
+    if (!(await isBlockRule(info.rule.ruleId, info.rule.rulesetId))) return;
     if (total === null) total = await get('total', 0);
     bump(info.request.tabId);
   });
@@ -451,14 +484,13 @@ async function handle(msg, sender) {
       const tab = msg.tabId != null ? await chrome.tabs.get(msg.tabId).catch(() => null) : null;
       let host = '';
       try { const u = new URL(tab.url); if (/^https?:$/.test(u.protocol)) host = u.hostname.replace(/^www\./, ''); } catch {}
-      let tabCount = tabCounts.get(msg.tabId);
-      if (tabCount == null && msg.tabId != null) {
-        try { tabCount = (await chrome.declarativeNetRequest.getMatchedRules({ tabId: msg.tabId })).rulesMatchedInfo.length; } catch { tabCount = 0; }
-      }
+      let tabCount = tabCounts.get(msg.tabId) || 0;
+      if (!DEBUG_HOOK && msg.tabId != null) tabCount += (await matchedCount(msg.tabId)) || 0;
+      const pageTotal = (total ?? await get('total', 0)) + (!DEBUG_HOOK ? tabCount : 0);
       const user = await userSelectors();
       return {
         host, paused: host ? isPausedHost(await paused(), host) : false, tabCount: tabCount || 0,
-        total: total ?? await get('total', 0), meta: await get('meta', null), status: await get('status', null),
+        total: pageTotal, meta: await get('meta', null), status: await get('status', null),
         settings: await settings(), userScripts: await userScriptsOK(), extId: chrome.runtime.id,
         userCount: host ? hostSuffixes(host).reduce((n, h) => n + (user[h] || []).length, 0) : 0
       };
@@ -508,7 +540,8 @@ async function ensureFresh() {
   if (!meta || Date.now() - meta.updatedAt > UPDATE_EVERY_MIN * 60_000) await updateFilters();
   else { await applyStaticRulesets(); await installScriptlets(); }
 }
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async details => {
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   chrome.alarms.create('update', { periodInMinutes: UPDATE_EVERY_MIN });
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   chrome.action.setBadgeBackgroundColor({ color: '#e5484d' });
@@ -526,3 +559,4 @@ chrome.alarms.onAlarm.addListener(async a => {
   }
 });
 chrome.alarms.create('usercheck', { periodInMinutes: 1 });
+chrome.permissions?.onAdded?.addListener(p => { if ((p.permissions || []).includes('userScripts')) installScriptlets(); });

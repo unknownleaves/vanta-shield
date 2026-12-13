@@ -340,4 +340,4 @@ function replaceNodeText(
 ) {
     replaceNodeTextFn(nodeName, pattern, replacement, ...extraArgs);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["replaceNodeText"]=replaceNodeText;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["replaceNodeText"]=replaceNodeText;})();

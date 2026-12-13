@@ -210,4 +210,4 @@ function preventRefresh(
     };
     self.addEventListener('load', defuse, { capture: true, once: true });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventRefresh"]=preventRefresh;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventRefresh"]=preventRefresh;})();

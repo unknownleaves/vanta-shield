@@ -198,4 +198,4 @@ function preventCanvas(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventCanvas"]=preventCanvas;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventCanvas"]=preventCanvas;})();

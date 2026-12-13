@@ -869,4 +869,4 @@ function safeSelf() {
 function jsonEdit(jsonq = '', ...varargs) {
     jsonEditFn(false, jsonq, ...varargs);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["jsonEdit"]=jsonEdit;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["jsonEdit"]=jsonEdit;})();

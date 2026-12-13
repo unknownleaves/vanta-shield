@@ -225,4 +225,4 @@ function abortOnPropertyWrite(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["abortOnPropertyWrite"]=abortOnPropertyWrite;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["abortOnPropertyWrite"]=abortOnPropertyWrite;})();

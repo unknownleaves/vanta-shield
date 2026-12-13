@@ -404,4 +404,4 @@ function hrefSanitizer(
     };
     runAt(( ) => { start(); }, 'interactive');
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["hrefSanitizer"]=hrefSanitizer;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["hrefSanitizer"]=hrefSanitizer;})();

@@ -205,4 +205,4 @@ function preventNavigation(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["preventNavigation"]=preventNavigation;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["preventNavigation"]=preventNavigation;})();

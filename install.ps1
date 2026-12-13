@@ -1,14 +1,15 @@
-# OperaShield installer / updater for Windows.
+# Vanta Shield installer / updater for Windows (direct install; the store version updates itself).
 # Downloads the latest version into %LOCALAPPDATA%\OperaShield, then drives Opera's
 # Extensions page (Developer mode + Load unpacked) so nothing has to be clicked by hand.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 # ---------- 1. Download and unpack ----------
-$dest = Join-Path $env:LOCALAPPDATA 'OperaShield'
-$tmp  = Join-Path $env:TEMP ("operashield-" + [guid]::NewGuid())
+$dest = Join-Path $env:LOCALAPPDATA 'VantaShield'
+$old  = Join-Path $env:LOCALAPPDATA 'OperaShield'   # pre-rename install location
+$tmp  = Join-Path $env:TEMP ("vantashield-" + [guid]::NewGuid())
 $zip  = "$tmp.zip"
-Write-Host "Downloading OperaShield..." -ForegroundColor Cyan
+Write-Host "Downloading Vanta Shield..." -ForegroundColor Cyan
 Invoke-WebRequest -UseBasicParsing 'https://github.com/unknownleaves/operashield/archive/refs/heads/main.zip' -OutFile $zip
 Expand-Archive -Path $zip -DestinationPath $tmp -Force
 $src = Join-Path (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName 'src'
@@ -17,6 +18,8 @@ Get-ChildItem $dest -Force | Remove-Item -Recurse -Force
 Copy-Item -Path (Join-Path $src '*') -Destination $dest -Recurse -Force
 Remove-Item $zip, $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Files installed to $dest" -ForegroundColor Green
+$hadOld = Test-Path $old
+if ($hadOld) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
 Set-Clipboard -Value $dest
 
 # ---------- 2. Open Opera's Extensions page ----------
@@ -119,7 +122,7 @@ $ok = $dlg.FindFirst($TS::Descendants, (& $idCond '1'))
 if ($ok) { [OsUia]::Invoke($ok) } else { $box.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
 
 # ---------- 4. Confirm ----------
-$card = Wait-Until { Find-ByName $win '^OperaShield' | Select-Object -First 1 } 15
+$card = Wait-Until { Find-ByName $win '^Vanta Shield' | Select-Object -First 1 } 15
 
 # ---------- 5. Allow user scripts (lets anti-adblock fixes run before page scripts) ----------
 $userScripts = $false
@@ -132,7 +135,7 @@ try {
   $extId = -join ($hex.ToCharArray() | ForEach-Object { [char](97 + [Convert]::ToInt32([string]$_, 16)) })
   Start-Process $opera "opera://extensions/?id=$extId"
   Start-Sleep -Seconds 2
-  $dwin = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions|OperaShield' } | Select-Object -First 1 } 10
+  $dwin = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions|Vanta Shield' } | Select-Object -First 1 } 10
   if ($dwin) {
     $toggle = Wait-Until { Find-ByName $dwin 'user scripts' | Where-Object {
         try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) | Out-Null; $true } catch { $false } } | Select-Object -First 1 } 12
@@ -145,8 +148,9 @@ try {
 } catch { }
 
 Write-Host ""
-if ($card) { Write-Host "OperaShield is installed and running." -ForegroundColor Green }
+if ($card) { Write-Host "Vanta Shield is installed and running." -ForegroundColor Green }
 else { Write-Host "Opera didn't confirm the install - if an error shows on the Extensions page, copy it to Claude." -ForegroundColor Yellow }
 if ($userScripts) { Write-Host "Full power on: 'Allow user scripts' is enabled." -ForegroundColor Green }
-else { Write-Host "One click left: open the OperaShield popup, press 'Open settings', then switch on 'Allow user scripts'." -ForegroundColor Yellow }
+else { Write-Host "One click left: open the Vanta Shield popup, press 'Open settings', then switch on 'Allow user scripts'." -ForegroundColor Yellow }
+if ($hadOld) { Write-Host "The old 'OperaShield' card on the Extensions page now shows an error - click Remove on it." -ForegroundColor Yellow }
 Write-Host "Tip: turn off Opera's own 'Block ads' (Settings > Privacy protection) so they don't clash."

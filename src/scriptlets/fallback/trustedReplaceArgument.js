@@ -512,4 +512,4 @@ function trustedReplaceArgument(
         return context.reflect();
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceArgument"]=trustedReplaceArgument;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedReplaceArgument"]=trustedReplaceArgument;})();

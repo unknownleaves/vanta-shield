@@ -1,4 +1,4 @@
-// OperaShield filter compiler.
+// Vanta Shield filter compiler.
 // Turns Adblock Plus / uBlock Origin / AdGuard style filter lists (and hosts files) into
 // Chromium declarativeNetRequest rules plus cosmetic data (CSS hiding, procedural
 // filters, scriptlets, popup blocking). Pure JS: runs in the extension and in Node.

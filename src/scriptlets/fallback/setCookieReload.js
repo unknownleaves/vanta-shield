@@ -325,4 +325,4 @@ function getCookieFn(
 function setCookieReload(name, value, path, ...args) {
     setCookie(name, value, path, 'reload', '1', ...args);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["setCookieReload"]=setCookieReload;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["setCookieReload"]=setCookieReload;})();

@@ -441,4 +441,4 @@ function m3uPrune(
         }
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["m3uPrune"]=m3uPrune;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["m3uPrune"]=m3uPrune;})();

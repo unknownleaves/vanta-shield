@@ -237,4 +237,4 @@ function freezeElementProperty(
         },
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["freezeElementProperty"]=freezeElementProperty;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["freezeElementProperty"]=freezeElementProperty;})();

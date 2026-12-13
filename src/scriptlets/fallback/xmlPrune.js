@@ -400,4 +400,4 @@ function xmlPrune(
         return before;
     });
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["xmlPrune"]=xmlPrune;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["xmlPrune"]=xmlPrune;})();

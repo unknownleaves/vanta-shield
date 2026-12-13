@@ -293,4 +293,4 @@ function trustedSetAttr(
     const options = safe.parseVarargs(varargs);
     setAttrFn(true, logPrefix, selector, attr, value, options);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["trustedSetAttr"]=trustedSetAttr;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["trustedSetAttr"]=trustedSetAttr;})();

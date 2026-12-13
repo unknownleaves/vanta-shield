@@ -247,4 +247,4 @@ function abortOnPropertyRead(
     const owner = window;
     makeProxy(owner, chain);
 }
-const k=Symbol.for('operashield.scriptlets');(self[k]||(self[k]={}))["abortOnPropertyRead"]=abortOnPropertyRead;})();
+const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["abortOnPropertyRead"]=abortOnPropertyRead;})();

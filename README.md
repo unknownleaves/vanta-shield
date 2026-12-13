@@ -1,8 +1,12 @@
-# OperaShield
+# Vanta Shield
 
-An ad, tracker and malware blocker for Opera (works in any Chromium browser). It uses uBlock Origin's filtering features and blocks more by default.
+An ad, tracker and malware blocker for Chrome, Edge, Opera, Brave, Vivaldi and Firefox. It uses uBlock Origin's filtering features and blocks more by default.
 
-## Install / update (Windows)
+## Install
+
+Store links will appear here once the listings are approved. Until then, packages for every browser are on the [Releases](../../releases) page.
+
+### Direct install for Opera on Windows
 
 Paste into PowerShell:
 
@@ -14,7 +18,7 @@ The script downloads the extension, loads it into Opera (Developer mode → Load
 
 ## What's inside
 
-| | OperaShield 2 |
+| | Vanta Shield |
 |---|---|
 | Network rules | ~26,000 dynamic (refreshed daily) + ~69,000 static (AdGuard, rebuilt daily on GitHub) |
 | Page filters | ~83,000 element-hiding, ~17,000 scriptlet and ~2,300 procedural filters |
@@ -34,7 +38,7 @@ Results from compiling uBlock Origin's **own default lists** (EasyList, EasyPriv
 
 ### Compared with uBlock Origin
 
-OperaShield is ahead of uBlock Origin's default setup on:
+Vanta Shield is ahead of uBlock Origin's default setup on:
 - **More blocking out of the box:** the AdGuard Base, URL Tracking and Tracking Protection lists plus cookie notices are on by default, adding ~69,000 network rules beyond uBlock's default set.
 - **Daily list updates** for every list. uBlock Origin Lite only gets new lists when the extension itself updates.
 - **YouTube handling and tracking-parameter stripping built in.**
@@ -42,7 +46,20 @@ OperaShield is ahead of uBlock Origin's default setup on:
 uBlock Origin (full, Manifest V2) still does better at:
 - Regex `$removeparam`, `$redirect-rule`, `$urlskip`, HTML filtering, the logger, and dynamic filtering (the "firewall" grid). These need the blocking webRequest API, which Chromium removed for new extensions.
 
+## Browsers
+
+| Package | Browsers |
+|---|---|
+| `vanta-shield-chromium-*.zip` | Chrome, Edge, Opera, Brave, Vivaldi (Chromium 121+) |
+| `vanta-shield-firefox-*.zip` | Firefox 140+ (uses bundled core rulesets because Firefox allows fewer dynamic rules) |
+
+Safari would need a Mac build through Xcode and an Apple Developer account. It isn't included yet.
+
 ## Development
+
+- `node tools/build.mjs [version]`: builds `dist/` packages for all browsers
+- `.github/workflows/publish.yml`: weekly build, GitHub Release and store uploads (once store API keys are added as repository secrets)
+- `store/`: listing text, permission justifications, screenshots and promo images
 
 - `src/`: the extension (load this folder unpacked)
   - `compiler.js`: turns ABP/uBO/AdGuard syntax into declarativeNetRequest rules and cosmetic data
