@@ -111,6 +111,8 @@ export class Compiler {
     this.blockDomains3p = new Set();
     this.allowDomains = new Set();
     this.popupDomains = new Set();
+    this.popupRules = [];   // { p: pattern, i: [initiator domains], x: [excluded], t: 1 if third-party only }
+    this.popupAllow = [];
     this.badfilters = new Set();
     this.regexCount = 0;
     this.seen = new Set();
@@ -308,10 +310,17 @@ export class Compiler {
 
     if (badfilter) { this.badfilters.add(line.replace(/[$,]badfilter\b/, '').replace(/\$$/, '')); return; }
 
-    if (popup && !allow) {
+    if (popup && !types) {
+      // Popup-only filter: handled by the extension's popup engine, not DNR.
       const pm = PURE_DOMAIN_RE.exec(f.toLowerCase());
-      if (pm && !types) { this.popupDomains.add(pm[1]); this.stats.network++; return; }
-      if (!types) return this.skip('popup');
+      if (!allow && pm && !cond.initiatorDomains && !cond.excludedInitiatorDomains && !domainType) { this.popupDomains.add(pm[1]); this.stats.network++; return; }
+      const r = { p: f, raw: line };
+      if (cond.initiatorDomains) r.i = cond.initiatorDomains;
+      if (cond.excludedInitiatorDomains) r.x = cond.excludedInitiatorDomains;
+      if (domainType === 'thirdParty') r.t = 1;
+      const list = allow ? this.popupAllow : this.popupRules;
+      if (list.length < 8000) { list.push(r); this.stats.network++; }
+      return;
     }
 
     if (allow && (ghide || ehide)) {
@@ -452,6 +461,10 @@ export class Compiler {
       scriptlets: obj(this.scriptlets),
       scriptletExc: obj(this.scriptletExc),
       popupDomains: [...this.popupDomains],
+      popupRules: this.popupRules.filter(r => !this.badfilters.has(r.raw)).map(({ raw, ...r }) => r),
+      popupAllow: this.popupAllow.map(({ raw, ...r }) => r),
+      popupSites: [...this.popupSites()],
+      adDomains: [...this.blockDomains],
       genericHideHosts: [...this.genericHideHosts]
     };
   }
@@ -482,6 +495,17 @@ function mergeRemoveParams(rules) {
   }
   return [...rest, ...out];
 }
+
+// Sites whose filters disable window.open are known pop-up abusers: treat any third-party
+// pop-up they open as an ad too (covers links/forms that window.open blocking can't).
+Compiler.prototype.popupSites = function () {
+  const names = new Set(['no-window-open-if.js', 'nowoif.js', 'prevent-window-open.js', 'window.open-defuser.js']);
+  const out = new Set();
+  for (const [host, keys] of this.scriptlets) {
+    for (const k of keys) { if (names.has(JSON.parse(k)[0])) { out.add(host); break; } }
+  }
+  return out;
+};
 
 function normName(n) {
   n = n.trim();

@@ -25,7 +25,9 @@ let cosmetic = null, genericCssCache = null, pausedCache = null, userCache = nul
 function mergeCosmetic(a, b) {
   if (!b) return a;
   if (!a) a = { generic: [], specific: {}, exceptions: {}, css: {}, procedural: {}, scriptlets: {}, scriptletExc: {}, popupDomains: [], genericHideHosts: [] };
-  const out = { ...a, generic: [...a.generic, ...b.generic], popupDomains: [...a.popupDomains, ...b.popupDomains], genericHideHosts: [...a.genericHideHosts, ...b.genericHideHosts] };
+  const cat = k => [...(a[k] || []), ...(b[k] || [])];
+  const out = { ...a, generic: cat('generic'), popupDomains: cat('popupDomains'), genericHideHosts: cat('genericHideHosts'),
+    popupRules: cat('popupRules'), popupAllow: cat('popupAllow'), popupSites: cat('popupSites'), adDomains: cat('adDomains') };
   for (const k of ['specific', 'exceptions', 'css', 'procedural', 'scriptlets', 'scriptletExc']) {
     out[k] = { ...(a[k] || {}) };
     for (const [h, v] of Object.entries(b[k] || {})) out[k][h] = [...(out[k][h] || []), ...v];
@@ -111,7 +113,7 @@ async function doUpdate() {
   await set('allowIds', [...rules.filter(r => r.action.type !== 'block').map(r => r.id), ...prevIds.filter(i => i >= USER_RULE_BASE)]);
   allowIds = null;
   await set('cosmetic', core.buildCosmetic());
-  cosmetic = null; genericCssCache = null;
+  cosmetic = null; genericCssCache = null; popupIndex = null;
   await loadCosmetic();
   await applyStaticRulesets();
   const scriptletMode = await installScriptlets();
@@ -176,7 +178,7 @@ async function compileUserFilters() {
   await set('allowIds', [...ids.filter(i => i < USER_RULE_BASE), ...rules.filter(r => r.action.type !== 'block').map(r => r.id)]);
   allowIds = null;
   await set('userCosmetic', c.buildCosmetic());
-  cosmetic = null; genericCssCache = null;
+  cosmetic = null; genericCssCache = null; popupIndex = null;
   await installScriptlets();
   return { rules: rules.length, cosmetic: c.stats.cosmetic, scriptlets: c.stats.scriptlet, procedural: c.stats.procedural, skipped: c.stats.skipped };
 }
@@ -402,20 +404,81 @@ chrome.webNavigation.onCommitted.addListener(async d => {
 });
 
 // ---------- popup blocking ----------
-chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
+// Checks every new tab a page opens (and the first redirects inside it) against $popup filters,
+// known ad-server domains, and sites known for pop-up abuse.
+const patternCache = new Map();
+function patternToRegex(p) {
+  if (patternCache.has(p)) return patternCache.get(p);
+  let re = null;
+  if (p && p !== '*') {
+    if (p.length > 2 && p.startsWith('/') && p.endsWith('/')) { try { re = new RegExp(p.slice(1, -1), 'i'); } catch { re = /$^/; } }
+    else {
+      let body = p, pre = '', post = '';
+      if (body.startsWith('||')) { pre = '^[a-z-]+://(?:[^/?#]*\\.)?'; body = body.slice(2); }
+      else if (body.startsWith('|')) { pre = '^'; body = body.slice(1); }
+      if (body.endsWith('|')) { post = '$'; body = body.slice(0, -1); }
+      body = body.replace(/[.+?${}()[\]\\|]/g, '\\$&').replace(/\*/g, '.*').replace(/\^/g, '(?:[^\\w.%-]|$)');
+      try { re = new RegExp(pre + body + post, 'i'); } catch { re = /$^/; }
+    }
+  }
+  patternCache.set(p, re);
+  return re;
+}
+const siteKeys = host => [...hostSuffixes(host), ...entityKeys(host)];
+const baseDomain = h => h.split('.').slice(-2).join('.');
+function ruleMatches(r, url, targetHost, srcHost) {
+  if (r.t && baseDomain(targetHost) === baseDomain(srcHost)) return false;
+  const keys = siteKeys(srcHost);
+  if (r.i && !r.i.some(d => keys.includes(d))) return false;
+  if (r.x && r.x.some(d => keys.includes(d))) return false;
+  const re = patternToRegex(r.p);
+  return !re || re.test(url);
+}
+let popupIndex = null;
+async function popupData() {
+  if (popupIndex) return popupIndex;
   const cos = await loadCosmetic();
-  if (!cos || !cos.popupSet.size) return;
-  let host;
-  try { host = new URL(d.url).hostname; } catch { return; }
-  if (!hostSuffixes(host).some(h => cos.popupSet.has(h))) return;
-  try {
-    const src = await chrome.tabs.get(d.sourceTabId);
-    if (isPausedHost(await paused(), new URL(src.url).hostname)) return;
-  } catch {}
-  chrome.tabs.remove(d.tabId).catch(() => {});
-  if (total === null) total = await get('total', 0);
-  bump(d.sourceTabId);
+  if (!cos) return null;
+  return popupIndex = {
+    domains: new Set([...(cos.popupDomains || []), ...(cos.adDomains || [])]),
+    rules: cos.popupRules || [], allow: cos.popupAllow || [], sites: new Set(cos.popupSites || [])
+  };
+}
+async function isAdPopup(url, srcUrl) {
+  let target, src;
+  try { target = new URL(url); src = new URL(srcUrl); } catch { return false; }
+  if (!/^https?:$/.test(target.protocol) || !/^https?:$/.test(src.protocol)) return false;
+  if (isPausedHost(await paused(), src.hostname)) return false;
+  const P = await popupData();
+  if (!P) return false;
+  const th = target.hostname, sh = src.hostname;
+  if (P.allow.some(r => ruleMatches(r, url, th, sh))) return false;
+  if (hostSuffixes(th).some(h => P.domains.has(h))) return true;
+  if (P.rules.some(r => ruleMatches(r, url, th, sh))) return true;
+  if (baseDomain(th) !== baseDomain(sh) && siteKeys(sh).some(k => P.sites.has(k))) return true;
+  return false;
+}
+const popupWatch = new Map(); // new tabId -> { src, until }
+async function checkPopup(tabId, url) {
+  const w = popupWatch.get(tabId);
+  if (!w || Date.now() > w.until) { popupWatch.delete(tabId); return; }
+  if (await isAdPopup(url, w.src)) {
+    popupWatch.delete(tabId);
+    chrome.tabs.remove(tabId).catch(() => {});
+    if (total === null) total = await get('total', 0);
+    bump(w.srcTab);
+  }
+}
+chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
+  let src = '';
+  try { src = (await chrome.tabs.get(d.sourceTabId)).url; } catch {}
+  if (!src) return;
+  popupWatch.set(d.tabId, { src, srcTab: d.sourceTabId, until: Date.now() + 8000 });
+  checkPopup(d.tabId, d.url);
 });
+// Pop-ups often open as about:blank or a harmless URL, then redirect to the ad.
+chrome.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0 && popupWatch.has(d.tabId)) checkPopup(d.tabId, d.url); });
+chrome.webNavigation.onCommitted.addListener(d => { if (d.frameId === 0 && popupWatch.has(d.tabId)) checkPopup(d.tabId, d.url); });
 
 // ---------- counters ----------
 // Unpacked installs get a live hook (onRuleMatchedDebug). Store installs don't, so there we
