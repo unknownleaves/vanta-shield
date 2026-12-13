@@ -61,13 +61,29 @@ function Get-OperaWindows {
   $ids = @(Get-Process opera -ErrorAction SilentlyContinue | ForEach-Object Id)
   $AE::RootElement.FindAll($TS::Children, $True_) | Where-Object { $ids -contains $_.Current.ProcessId }
 }
-function Find-ByName($root, [string]$pattern) {
-  $root.FindAll($TS::Descendants, $True_) | Where-Object { $_.Current.Name -match $pattern }
+# Fast search: Windows does the matching natively (exact names, a few spellings).
+function Find-Named($root, [string[]]$names, $controlType = $null) {
+  if (-not $root) { return $null }
+  $variants = @()
+  foreach ($n in $names) { $variants += $n; $variants += $n.ToUpper(); $variants += (Get-Culture).TextInfo.ToTitleCase($n) }
+  [System.Windows.Automation.Condition[]]$conds = @($variants | Select-Object -Unique | ForEach-Object { [System.Windows.Automation.PropertyCondition]::new($AE::NameProperty, [string]$_) })
+  $cond = if ($conds.Count -gt 1) { [System.Windows.Automation.OrCondition]::new($conds) } else { $conds[0] }
+  if ($controlType) { $cond = [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.Condition[]]@($cond, [System.Windows.Automation.PropertyCondition]::new($AE::ControlTypeProperty, $controlType))) }
+  try { return $root.FindFirst($TS::Descendants, $cond) } catch { return $null }
 }
+function Show-Buttons($root) {
+  try {
+    $c = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    $names = $root.FindAll($TS::Descendants, $c) | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 40
+    Write-Host ("Buttons Opera showed: " + ($names -join ' | ')) -ForegroundColor DarkGray
+  } catch {}
+}
+$BTN = [System.Windows.Automation.ControlType]::Button
 
 Write-Host "Opening Opera's Extensions page..." -ForegroundColor Cyan
 Start-Process $opera 'opera://extensions'
-$win = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions' } | Select-Object -First 1 } 25
+$win = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions' } | Select-Object -First 1 } 15
+if ($win) { Write-Host "Found the Extensions page." -ForegroundColor Cyan }
 if (-not $win) {
   # Fallback: focus any Opera window and use its Extensions shortcut.
   $any = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name } | Select-Object -First 1 } 10
@@ -84,18 +100,23 @@ $hwnd = [IntPtr]$win.Current.NativeWindowHandle
 [OsUia]::SetForegroundWindow($hwnd) | Out-Null
 
 # ---------- 3. Developer mode + Load unpacked ----------
-$isButton = { param($e) $e.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button }
-$load = Wait-Until { Find-ByName $win '^\s*Load unpacked' | Where-Object { & $isButton $_ } | Select-Object -First 1 } 4
+Write-Host "Looking for 'Load unpacked'..." -ForegroundColor Cyan
+$load = Wait-Until { Find-Named $win @('Load unpacked') $BTN } 6
 if (-not $load) {
-  $dev = Wait-Until { Find-ByName $win 'Developer mode' | Where-Object {
-      try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) | Out-Null; $true } catch { $false } } | Select-Object -First 1 } 15
+  Write-Host "Turning on Developer mode..." -ForegroundColor Cyan
+  $dev = Wait-Until { Find-Named $win @('Developer mode') } 10
   if ($dev) {
-    $state = $dev.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
-    if ($state -ne 'On') { Write-Host "Turning on Developer mode..."; [OsUia]::Toggle($dev) }
+    try {
+      $state = $dev.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+      if ($state -ne 'On') { [OsUia]::Toggle($dev) }
+    } catch { [OsUia]::Invoke($dev) }
   }
-  $load = Wait-Until { Find-ByName $win '^\s*Load unpacked' | Where-Object { & $isButton $_ } | Select-Object -First 1 } 15
+  $load = Wait-Until { Find-Named $win @('Load unpacked') $BTN } 10
 }
-if (-not $load) { throw "Couldn't find the 'Load unpacked' button." }
+if (-not $load) {
+  Show-Buttons $win
+  throw "Couldn't find the 'Load unpacked' button. Copy this output to Claude. (Manual fallback: click 'Load unpacked', press Ctrl+V, then 'Select Folder'.)"
+}
 
 Write-Host "Loading the extension..." -ForegroundColor Cyan
 [OsUia]::Invoke($load)
@@ -122,7 +143,8 @@ $ok = $dlg.FindFirst($TS::Descendants, (& $idCond '1'))
 if ($ok) { [OsUia]::Invoke($ok) } else { $box.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }
 
 # ---------- 4. Confirm ----------
-$card = Wait-Until { Find-ByName $win '^Vanta Shield' | Select-Object -First 1 } 15
+Write-Host "Confirming..." -ForegroundColor Cyan
+$card = Wait-Until { Find-Named $win @('Vanta Shield') } 15
 
 # ---------- 5. Allow user scripts (lets anti-adblock fixes run before page scripts) ----------
 $userScripts = $false
@@ -137,12 +159,14 @@ try {
   Start-Sleep -Seconds 2
   $dwin = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions|Vanta Shield' } | Select-Object -First 1 } 10
   if ($dwin) {
-    $toggle = Wait-Until { Find-ByName $dwin 'user scripts' | Where-Object {
-        try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) | Out-Null; $true } catch { $false } } | Select-Object -First 1 } 12
+    Write-Host "Turning on 'Allow user scripts'..." -ForegroundColor Cyan
+    $toggle = Wait-Until { Find-Named $dwin @('Allow user scripts') } 12
     if ($toggle) {
-      $tp = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-      if ($tp.Current.ToggleState -ne 'On') { [OsUia]::Toggle($toggle); Start-Sleep -Milliseconds 800 }
-      $userScripts = ($toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On')
+      try {
+        $tp = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($tp.Current.ToggleState -ne 'On') { [OsUia]::Toggle($toggle); Start-Sleep -Milliseconds 800 }
+        $userScripts = ($toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On')
+      } catch { }
     }
   }
 } catch { }
