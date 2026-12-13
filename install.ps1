@@ -79,10 +79,19 @@ function Show-Buttons($root) {
   } catch {}
 }
 $BTN = [System.Windows.Automation.ControlType]::Button
+# Opera GX doesn't put the tab title in the window title, so find the window by what's on the page.
+function Find-ExtWindow {
+  foreach ($w in @(Get-OperaWindows)) {
+    if ($w.Current.Name -match 'Extensions') { return $w }
+    if (Find-Named $w @('Load unpacked', 'Developer mode', 'My extensions', 'Extensions')) { return $w }
+  }
+  return $null
+}
 
 Write-Host "Opening Opera's Extensions page..." -ForegroundColor Cyan
 Start-Process $opera 'opera://extensions'
-$win = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions' } | Select-Object -First 1 } 15
+Start-Sleep -Seconds 2
+$win = Wait-Until { Find-ExtWindow } 20
 if ($win) { Write-Host "Found the Extensions page." -ForegroundColor Cyan }
 if (-not $win) {
   # Fallback: focus any Opera window and use its Extensions shortcut.
@@ -91,10 +100,13 @@ if (-not $win) {
     [OsUia]::SetForegroundWindow([IntPtr]$any.Current.NativeWindowHandle) | Out-Null
     Start-Sleep -Milliseconds 500
     [System.Windows.Forms.SendKeys]::SendWait('^+e')
-    $win = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions' } | Select-Object -First 1 } 10
+    $win = Wait-Until { Find-ExtWindow } 10
   }
 }
-if (-not $win) { throw "Couldn't find Opera's Extensions page." }
+if (-not $win) {
+  foreach ($w in @(Get-OperaWindows)) { Write-Host ("Opera window: '" + $w.Current.Name + "' class " + $w.Current.ClassName) -ForegroundColor DarkGray }
+  throw "Couldn't find Opera's Extensions page. Copy this output to Claude. (Manual fallback: on the Extensions page click 'Load unpacked', press Ctrl+V, then 'Select Folder'.)"
+}
 $hwnd = [IntPtr]$win.Current.NativeWindowHandle
 [OsUia]::ShowWindow($hwnd, 9) | Out-Null
 [OsUia]::SetForegroundWindow($hwnd) | Out-Null
@@ -157,7 +169,7 @@ try {
   $extId = -join ($hex.ToCharArray() | ForEach-Object { [char](97 + [Convert]::ToInt32([string]$_, 16)) })
   Start-Process $opera "opera://extensions/?id=$extId"
   Start-Sleep -Seconds 2
-  $dwin = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions|Vanta Shield' } | Select-Object -First 1 } 10
+  $dwin = Wait-Until { Find-ExtWindow } 10
   if ($dwin) {
     Write-Host "Turning on 'Allow user scripts'..." -ForegroundColor Cyan
     $toggle = Wait-Until { Find-Named $dwin @('Allow user scripts') } 12
