@@ -120,13 +120,33 @@ if ($ok) { [OsUia]::Invoke($ok) } else { $box.SetFocus(); [System.Windows.Forms.
 
 # ---------- 4. Confirm ----------
 $card = Wait-Until { Find-ByName $win '^OperaShield' | Select-Object -First 1 } 15
-if ($card) {
-  Write-Host ""
-  Write-Host "OperaShield is installed and running." -ForegroundColor Green
-  Write-Host "Filter lists download by themselves in the next few seconds."
-  Write-Host "Tip: turn off Opera's own 'Block ads' (Settings > Privacy protection) so they don't clash."
-} else {
-  Write-Host ""
-  Write-Host "Opera didn't confirm the install. If an error is showing on the Extensions page, copy it to Claude." -ForegroundColor Yellow
-  Write-Host "Manual fallback: click 'Load unpacked', press Ctrl+V (the path is copied), then 'Select Folder'."
-}
+
+# ---------- 5. Allow user scripts (lets anti-adblock fixes run before page scripts) ----------
+$userScripts = $false
+try {
+  # Opera derives an unpacked extension's ID from its folder path.
+  $norm = $dest
+  if ($norm -match '^[a-z]:') { $norm = $norm.Substring(0, 1).ToUpper() + $norm.Substring(1) }
+  $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::Unicode.GetBytes($norm))
+  $hex = -join ($hash[0..15] | ForEach-Object { '{0:x2}' -f $_ })
+  $extId = -join ($hex.ToCharArray() | ForEach-Object { [char](97 + [Convert]::ToInt32([string]$_, 16)) })
+  Start-Process $opera "opera://extensions/?id=$extId"
+  Start-Sleep -Seconds 2
+  $dwin = Wait-Until { Get-OperaWindows | Where-Object { $_.Current.Name -match 'Extensions|OperaShield' } | Select-Object -First 1 } 10
+  if ($dwin) {
+    $toggle = Wait-Until { Find-ByName $dwin 'user scripts' | Where-Object {
+        try { $_.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern) | Out-Null; $true } catch { $false } } | Select-Object -First 1 } 12
+    if ($toggle) {
+      $tp = $toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+      if ($tp.Current.ToggleState -ne 'On') { [OsUia]::Toggle($toggle); Start-Sleep -Milliseconds 800 }
+      $userScripts = ($toggle.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'On')
+    }
+  }
+} catch { }
+
+Write-Host ""
+if ($card) { Write-Host "OperaShield is installed and running." -ForegroundColor Green }
+else { Write-Host "Opera didn't confirm the install - if an error shows on the Extensions page, copy it to Claude." -ForegroundColor Yellow }
+if ($userScripts) { Write-Host "Full power on: 'Allow user scripts' is enabled." -ForegroundColor Green }
+else { Write-Host "One click left: open the OperaShield popup, press 'Open settings', then switch on 'Allow user scripts'." -ForegroundColor Yellow }
+Write-Host "Tip: turn off Opera's own 'Block ads' (Settings > Privacy protection) so they don't clash."

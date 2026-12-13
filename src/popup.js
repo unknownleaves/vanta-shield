@@ -32,8 +32,9 @@ async function render() {
   for (const el of document.querySelectorAll('[data-key]')) el.checked = !!s.settings[el.dataset.key];
   if (s.status && s.status.state === 'updating') $('filters').textContent = 'Updating filter lists…';
   else if (s.status && s.status.state === 'error') $('filters').textContent = s.status.message;
-  else if (s.meta) $('filters').textContent = `${fmt(s.meta.networkFilters + s.meta.cosmeticFilters)} filters active · updated ${ago(s.meta.updatedAt)}`;
+  else if (s.meta) $('filters').textContent = `${fmt((s.meta.rules || 0) + (s.meta.staticRules || 0))} network rules · ${fmt((s.meta.cosmeticFilters || 0) + (s.meta.scriptletFilters || 0) + (s.meta.proceduralFilters || 0))} page filters · updated ${ago(s.meta.updatedAt)}`;
   else $('filters').textContent = 'Filters not downloaded yet';
+  $('usWarn').hidden = !!s.userScripts;
   $('userRow').hidden = !s.userCount;
   $('userCount').textContent = `${s.userCount} element${s.userCount === 1 ? '' : 's'} you hid here`;
   return s;
@@ -67,6 +68,13 @@ for (const el of document.querySelectorAll('[data-key]')) {
     setTimeout(render, 300);
   });
 }
+
+$('myFilters').addEventListener('click', () => chrome.runtime.openOptionsPage());
+
+$('openDetails').addEventListener('click', async () => {
+  const s = await send({ type: 'getState', tabId });
+  chrome.tabs.create({ url: `chrome://extensions/?id=${s.extId}` });
+});
 
 $('resetUser').addEventListener('click', async () => {
   const s = await send({ type: 'getState', tabId });

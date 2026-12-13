@@ -1,0 +1,25 @@
+name: Rebuild rulesets
+on:
+  schedule: [{ cron: '17 5 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Refresh uBlock scriptlets and resources
+        run: |
+          git clone --depth 1 https://github.com/gorhill/uBlock /tmp/ubo
+          node tools/build-vendor.mjs /tmp/ubo
+      - name: Rebuild AdGuard static rulesets
+        run: node tools/build-static.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "operashield-bot"
+          git config user.email "operashield-bot@users.noreply.github.com"
+          git add -A src
+          git diff --cached --quiet || (git commit -m "Daily ruleset rebuild" && git push)

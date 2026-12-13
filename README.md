@@ -1,18 +1,8 @@
 # OperaShield
 
-A fast ad, tracker and malware blocker for Opera (works in any Chromium browser).
+An ad, tracker and malware blocker for Opera (works in any Chromium browser). It uses uBlock Origin's filtering features and blocks more by default.
 
-## What it does
-
-- **Network blocking** with the same lists uBlock Origin uses: EasyList, EasyPrivacy, uBlock filters, uBlock privacy, uBlock quick fixes, uBlock badware (malware and scam sites) and Peter Lowe's ad servers. That's about 150,000 filters compiled into the browser's built-in blocking engine (declarativeNetRequest). Plain domain filters are packed into shared rules, so the whole set fits inside Chromium's rule limit.
-- **Auto-updating lists:** they download on install and refresh every 24 hours, with no need to update the extension itself.
-- **Cosmetic hiding** of leftover ad boxes (about 30,000 element-hiding filters, injected as user-level CSS).
-- **YouTube:** strips ad data from player responses before the player sees it. If an ad still slips through, it is muted, fast-forwarded and skipped, and feed ads are hidden.
-- **Tracking parameters** (utm_*, fbclid, gclid, msclkid and others) are removed from links you open.
-- **Optional extras:** cookie-notice hiding (on by default) and annoyances (pop-ups, social widgets).
-- **Popup:** shows blocked counts, a per-site pause switch, an element picker ("Hide an element") and manual filter updates.
-
-## Install (Windows)
+## Install / update (Windows)
 
 Paste into PowerShell:
 
@@ -20,18 +10,47 @@ Paste into PowerShell:
 irm https://raw.githubusercontent.com/unknownleaves/operashield/main/install.ps1 | iex
 ```
 
-Then in Opera: Developer mode → **Load unpacked** → paste the path the script copied. Run the same command again to update.
+The script downloads the extension, loads it into Opera (Developer mode → Load unpacked) and switches on **Allow user scripts**. Run the same line again to update.
 
-## Layout
+## What's inside
+
+| | OperaShield 2 |
+|---|---|
+| Network rules | ~26,000 dynamic (refreshed daily) + ~69,000 static (AdGuard, rebuilt daily on GitHub) |
+| Page filters | ~83,000 element-hiding, ~17,000 scriptlet and ~2,300 procedural filters |
+| Lists on by default | EasyList, EasyPrivacy, uBlock filters (+quick fixes, unbreak, privacy, badware), Peter Lowe, uBlock cookie notices, AdGuard Base, AdGuard URL Tracking, AdGuard Tracking Protection |
+| Optional | Fanboy Annoyances |
+| Scriptlets (`##+js(...)`) | all 153 uBlock Origin scriptlets, injected before page scripts through `chrome.userScripts` |
+| Procedural filters | `:has-text` `:upward` `:remove` `:style` `:matches-css(-before/-after)` `:min-text-length` `:xpath` `:matches-attr` `:matches-path` `:matches-media` `:watch-attr` `:remove-attr` `:remove-class`, nested `:has()`/`:not()` |
+| Network options | `$redirect` (uBlock's stand-in resources), `$removeparam`, `$csp`, `$popup`, `$denyallow`, `$to`, `$method`, `$badfilter`, `$important`, party/type/domain options, `$document`/`$generichide`/`$elemhide` exceptions |
+| Extras | YouTube ad stripping and skipping, tracking-parameter removal, element picker, per-site pause, "My filters" page |
+
+### Filter coverage, measured
+
+Results from compiling uBlock Origin's **own default lists** (EasyList, EasyPrivacy, uBlock filters with all includes, privacy, quick fixes, badware, unbreak, Peter Lowe):
+
+- 177,097 filters, of which **175,398 are supported (99.0%)**
+- Unsupported (1,699): `$redirect-rule` (464), `$urlskip` (229), some generic popup filters, HTML filters (`##^`), `$replace`, `$header`, CNAME and IP options. These need APIs that Chromium extensions no longer get.
+
+### Compared with uBlock Origin
+
+OperaShield is ahead of uBlock Origin's default setup on:
+- **More blocking out of the box:** the AdGuard Base, URL Tracking and Tracking Protection lists plus cookie notices are on by default, adding ~69,000 network rules beyond uBlock's default set.
+- **Daily list updates** for every list. uBlock Origin Lite only gets new lists when the extension itself updates.
+- **YouTube handling and tracking-parameter stripping built in.**
+
+uBlock Origin (full, Manifest V2) still does better at:
+- Regex `$removeparam`, `$redirect-rule`, `$urlskip`, HTML filtering, the logger, and dynamic filtering (the "firewall" grid). These need the blocking webRequest API, which Chromium removed for new extensions.
+
+## Development
 
 - `src/`: the extension (load this folder unpacked)
-  - `compiler.js`: converts ABP/uBO filter syntax and hosts files into DNR rules and cosmetic data
-  - `background.js`: downloads lists, installs rules, injects CSS, counts blocks, handles the popup
-  - `youtube-main.js`, `youtube-skip.js`: YouTube ad handling
-  - `picker.js`: element picker
-  - `rules/tracking-params.json`: static rules that strip tracking parameters
-- `install.ps1`: Windows installer and updater
+  - `compiler.js`: turns ABP/uBO/AdGuard syntax into declarativeNetRequest rules and cosmetic data
+  - `background.js`: downloads lists, installs rules, injects CSS and scriptlets, blocks popups, handles the popup
+  - `cosmetic.js`: procedural filter engine
+  - `lists.js`: the filter lists
+  - `scriptlets/`, `war/`: generated from uBlock Origin (`node tools/build-vendor.mjs /path/to/uBlock`)
+  - `rulesets/`: static AdGuard rulesets (`node tools/build-static.mjs`)
+- `.github/workflows/rebuild.yml`: daily rebuild of the scriptlets and static rulesets
 
-## Limits
-
-Chromium extensions can't run uBlock's scriptlets or procedural filters (`:has-text`, `+js(...)`), so those filters are skipped.
+Licence: GPLv3. See NOTICE.md for credits.

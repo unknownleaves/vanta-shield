@@ -1,53 +1,45 @@
-import { Compiler, preprocess, hostSuffixes } from './compiler.js';
+import { Compiler, preprocess, hostSuffixes, entityKeys } from './compiler.js';
+import { FNS, SCRIPTLETS } from './scriptlets/lib.js';
+import { LISTS, STATIC_FOR_OPTION, TRACKING_PARAMS } from './lists.js';
 
-const GH = 'https://raw.githubusercontent.com';
-export const LISTS = [
-  { id: 'easylist', name: 'EasyList (ads)', core: true,
-    urls: [`${GH}/easylist/easylist/gh-pages/easylist.txt`, 'https://easylist.to/easylist/easylist.txt'] },
-  { id: 'ubo', name: 'uBlock filters', core: true,
-    urls: [`${GH}/uBlockOrigin/uAssets/master/filters/filters.txt`] },
-  { id: 'ubo-quick', name: 'uBlock quick fixes', core: true,
-    urls: [`${GH}/uBlockOrigin/uAssets/master/filters/quick-fixes.txt`] },
-  { id: 'easyprivacy', name: 'EasyPrivacy (trackers)', core: true,
-    urls: [`${GH}/easylist/easylist/gh-pages/easyprivacy.txt`, 'https://easylist.to/easylist/easyprivacy.txt'] },
-  { id: 'ubo-privacy', name: 'uBlock privacy', core: true,
-    urls: [`${GH}/uBlockOrigin/uAssets/master/filters/privacy.txt`] },
-  { id: 'ubo-badware', name: 'Malware & scam sites', core: true,
-    urls: [`${GH}/uBlockOrigin/uAssets/master/filters/badware.txt`] },
-  { id: 'pgl', name: "Peter Lowe's ad servers", core: true,
-    urls: [`${GH}/uBlockOrigin/uAssets/master/thirdparties/pgl.yoyo.org/as/serverlist`,
-      'https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext'] },
-  { id: 'cookies', name: 'Cookie notices', option: 'cookies',
-    urls: [`${GH}/uBlockOrigin/uAssets/master/filters/annoyances-cookies.txt`] },
-  { id: 'annoyances', name: 'Annoyances (popups, social widgets)', option: 'annoyances',
-    urls: [`${GH}/easylist/easylist/gh-pages/fanboy-annoyance.txt`, 'https://secure.fanboy.co.nz/fanboy-annoyance.txt'] }
-];
+export const STATIC_ALLOW_ID_BASE = 500000; // static ruleset allow rules use ids >= this
 
 const PAUSE_RULE_ID = 1_000_000;
-const USER_ALLOW_BASE = 1_000_001;
+const USER_RULE_BASE = 900_000;
 const UPDATE_EVERY_MIN = 24 * 60;
-const DEFAULT_SETTINGS = { cookies: true, annoyances: false, youtube: true };
+const DEFAULT_SETTINGS = { cookies: true, annoyances: false, youtube: true, adguard: true, adguardTracking: true };
 
-// ---------- storage helpers ----------
 const get = async (k, d) => (await chrome.storage.local.get(k))[k] ?? d;
 const set = (k, v) => chrome.storage.local.set({ [k]: v });
 
-let cosmetic = null;      // { generic, specific, exceptions, genericHideHosts }
-let genericCssCache = null;
-let pausedCache = null;
-let userCache = null;
+let cosmetic = null, genericCssCache = null, pausedCache = null, userCache = null, redirectMap = null;
+
+function mergeCosmetic(a, b) {
+  if (!b) return a;
+  if (!a) a = { generic: [], specific: {}, exceptions: {}, css: {}, procedural: {}, scriptlets: {}, scriptletExc: {}, popupDomains: [], genericHideHosts: [] };
+  const out = { ...a, generic: [...a.generic, ...b.generic], popupDomains: [...a.popupDomains, ...b.popupDomains], genericHideHosts: [...a.genericHideHosts, ...b.genericHideHosts] };
+  for (const k of ['specific', 'exceptions', 'css', 'procedural', 'scriptlets', 'scriptletExc']) {
+    out[k] = { ...(a[k] || {}) };
+    for (const [h, v] of Object.entries(b[k] || {})) out[k][h] = [...(out[k][h] || []), ...v];
+  }
+  return out;
+}
 
 async function loadCosmetic() {
   if (cosmetic) return cosmetic;
-  cosmetic = await get('cosmetic', null);
-  if (cosmetic) cosmetic.genericHideHostsSet = new Set(cosmetic.genericHideHosts || []);
+  cosmetic = mergeCosmetic(await get('cosmetic', null), await get('userCosmetic', null));
+  if (cosmetic) {
+    cosmetic.genericHideHostsSet = new Set(cosmetic.genericHideHosts || []);
+    cosmetic.popupSet = new Set(cosmetic.popupDomains || []);
+  }
   return cosmetic;
 }
 async function paused() { return pausedCache ??= new Set(await get('paused', [])); }
 async function userSelectors() { return userCache ??= await get('userSelectors', {}); }
 async function settings() { return { ...DEFAULT_SETTINGS, ...(await get('settings', {})) }; }
+const isPausedHost = (s, host) => hostSuffixes(host).some(h => s.has(h) || s.has(h.replace(/^www\./, '')));
 
-// ---------- filter download & compile ----------
+// ---------- downloads ----------
 async function fetchText(urls) {
   let lastErr;
   for (const url of urls) {
@@ -61,35 +53,42 @@ async function fetchText(urls) {
   }
   throw lastErr;
 }
-
 async function fetchWithIncludes(urls) {
   const { text, url } = await fetchText(urls);
-  const { includes } = preprocess(text);
   const parts = [text];
-  for (const inc of includes) {
+  for (const inc of preprocess(text).includes) {
     try {
       const incUrl = new URL(inc, url).href;
-      if (new URL(incUrl).origin !== new URL(url).origin) continue; // same-origin includes only
+      if (new URL(incUrl).origin !== new URL(url).origin) continue;
       parts.push((await fetchText([incUrl])).text);
     } catch (e) { console.warn('include failed', inc, e); }
   }
   return parts;
 }
 
+// ---------- update pipeline ----------
 let updating = null;
-export function updateFilters() {
-  return updating ??= doUpdate().finally(() => { updating = null; });
-}
+export function updateFilters() { return updating ??= doUpdate().finally(() => { updating = null; }); }
+
+const COSMETIC_LINE = /^[^\s\/|@^$#]*?(#@?#|#@?\?#|#@?\$#|#@?\$\?#|#@?%#|\$@?\$)/;
 
 async function doUpdate() {
   await set('status', { state: 'updating', at: Date.now() });
   const opts = await settings();
-  const compiler = new Compiler({ maxRules: 29000, maxRegex: 900 });
+  redirectMap ??= await (await fetch(chrome.runtime.getURL('war/map.json'))).json();
+  const core = new Compiler({ maxRules: 29000, maxRegex: 900, redirects: redirectMap, scriptlets: SCRIPTLETS });
+  core.addList(TRACKING_PARAMS.map(p => `$removeparam=${p}`).join('\n'));
   const loaded = [], failed = [];
   for (const list of LISTS) {
     if (list.option && !opts[list.option]) continue;
     try {
-      for (const t of await fetchWithIncludes(list.urls)) compiler.addList(t);
+      const parts = await fetchWithIncludes(list.urls);
+      core.trusted = !!list.trusted;
+      for (const t of parts) {
+        if (list.role === 'static') {
+          for (const line of preprocess(t).lines) if (COSMETIC_LINE.test(line)) core.addLine(line);
+        } else core.addList(t, { trusted: !!list.trusted });
+      }
       loaded.push(list.name);
     } catch (e) { failed.push(list.name); console.warn('list failed', list.id, e); }
   }
@@ -97,18 +96,22 @@ async function doUpdate() {
     await set('status', { state: 'error', at: Date.now(), message: 'Could not download any filter list. Check your connection.' });
     return;
   }
-  let rules = compiler.buildRules(1);
+  let rules = core.buildRules(1);
   rules = await dropUnsupportedRegex(rules);
   const installed = await installRules(rules);
-  await set('allowIds', rules.filter(r => r.action.type !== 'block').map(r => r.id));
+  const prevIds = await get('allowIds', []);
+  await set('allowIds', [...rules.filter(r => r.action.type !== 'block').map(r => r.id), ...prevIds.filter(i => i >= USER_RULE_BASE)]);
   allowIds = null;
-  const cos = compiler.buildCosmetic();
-  await set('cosmetic', cos);
+  await set('cosmetic', core.buildCosmetic());
   cosmetic = null; genericCssCache = null;
   await loadCosmetic();
+  await applyStaticRulesets();
+  const scriptletMode = await installScriptlets();
   const meta = {
-    updatedAt: Date.now(), rules: installed, networkFilters: compiler.stats.network,
-    cosmeticFilters: compiler.stats.cosmetic, lists: loaded, failed
+    updatedAt: Date.now(), rules: installed, staticRules: await staticRuleCount(),
+    networkFilters: core.stats.network, cosmeticFilters: core.stats.cosmetic,
+    scriptletFilters: core.stats.scriptlet, proceduralFilters: core.stats.procedural,
+    skipped: core.stats.skipped, lists: loaded, failed, scriptletMode
   };
   await set('meta', meta);
   await set('status', { state: 'ok', at: Date.now() });
@@ -129,12 +132,11 @@ async function dropUnsupportedRegex(rules) {
   return out;
 }
 
-// Replace all list rules atomically; if Chromium rejects a rule, drop it and retry.
 async function installRules(rules) {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
-  const removeRuleIds = existing.filter(r => r.id < PAUSE_RULE_ID).map(r => r.id);
+  const removeRuleIds = existing.filter(r => r.id < USER_RULE_BASE).map(r => r.id);
   let addRules = rules;
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     try {
       await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
       return addRules.length;
@@ -142,35 +144,183 @@ async function installRules(rules) {
       const msg = String(e && e.message || e);
       const m = /rule with id (\d+)/i.exec(msg);
       if (m) { const bad = +m[1]; addRules = addRules.filter(r => r.id !== bad); continue; }
-      if (/limit|exceed/i.test(msg)) { addRules = addRules.slice(0, Math.floor(addRules.length * 0.9)); continue; }
+      if (/limit|exceed|maximum/i.test(msg)) { addRules = addRules.slice(0, Math.floor(addRules.length * 0.95)); continue; }
       throw e;
     }
   }
   throw new Error('Could not install rules');
 }
 
+// ---------- user filters ("My filters") ----------
+async function compileUserFilters() {
+  redirectMap ??= await (await fetch(chrome.runtime.getURL('war/map.json'))).json();
+  const text = await get('userFilters', '');
+  const c = new Compiler({ maxRules: 5000, maxRegex: 50, redirects: redirectMap, scriptlets: SCRIPTLETS });
+  c.addList(text, { trusted: true });
+  let rules = await dropUnsupportedRegex(c.buildRules(USER_RULE_BASE));
+  const existing = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = existing.filter(r => r.id >= USER_RULE_BASE && r.id < PAUSE_RULE_ID).map(r => r.id);
+  try { await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules: rules }); }
+  catch (e) { await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds }); console.warn('user rules', e); }
+  const ids = await get('allowIds', []);
+  await set('allowIds', [...ids.filter(i => i < USER_RULE_BASE), ...rules.filter(r => r.action.type !== 'block').map(r => r.id)]);
+  allowIds = null;
+  await set('userCosmetic', c.buildCosmetic());
+  cosmetic = null; genericCssCache = null;
+  await installScriptlets();
+  return { rules: rules.length, cosmetic: c.stats.cosmetic, scriptlets: c.stats.scriptlet, procedural: c.stats.procedural, skipped: c.stats.skipped };
+}
+
+// ---------- static rulesets ----------
+async function applyStaticRulesets() {
+  const opts = await settings();
+  const manifestIds = (chrome.runtime.getManifest().declarative_net_request?.rule_resources || []).map(r => r.id);
+  const want = new Set();
+  for (const [opt, ids] of Object.entries(STATIC_FOR_OPTION)) if (opts[opt]) ids.forEach(i => want.add(i));
+  const enable = manifestIds.filter(id => want.has(id));
+  const disable = manifestIds.filter(id => !want.has(id));
+  try { await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: enable, disableRulesetIds: disable }); }
+  catch {
+    await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: disable }).catch(() => {});
+    for (const id of enable) await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: [id] }).catch(() => {});
+  }
+}
+async function staticRuleCount() {
+  let counts = {};
+  try { counts = await (await fetch(chrome.runtime.getURL('rulesets/counts.json'))).json(); } catch {}
+  const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
+  return enabled.reduce((n, id) => n + (counts[id] || 0), 0);
+}
+
+// ---------- scriptlets ----------
+async function userScriptsOK() {
+  try { if (!chrome.userScripts) return false; await chrome.userScripts.getScripts(); return true; } catch { return false; }
+}
+
+function groupScriptlets(cos) {
+  const groups = new Map();
+  for (const [host, keys] of Object.entries(cos.scriptlets || {})) {
+    for (const key of keys) {
+      const [name, ...args] = JSON.parse(key);
+      const info = SCRIPTLETS[name];
+      if (!info) continue;
+      if (!groups.has(info.fn)) groups.set(info.fn, { info, map: {}, exc: {}, hosts: new Set(), entities: new Set() });
+      const g = groups.get(info.fn);
+      (g.map[host] ||= []).push(args);
+      (host.endsWith('.*') ? g.entities : g.hosts).add(host);
+    }
+  }
+  const excAll = [];
+  for (const [host, keys] of Object.entries(cos.scriptletExc || {})) {
+    for (const key of keys) {
+      if (key === '*') { if (host !== '*') excAll.push(host); continue; }
+      const [name, ...args] = JSON.parse(key);
+      const info = SCRIPTLETS[name];
+      if (!info || !groups.has(info.fn)) continue;
+      (groups.get(info.fn).exc[host] ||= []).push(args);
+    }
+  }
+  return { groups, excAll };
+}
+
+function scriptletCode(g, excAll) {
+  const { info } = g;
+  return `(function(){try{
+const scriptletGlobals={};
+${info.deps.map(d => FNS[d]).join('\n')}
+${FNS[info.fn]}
+const M=${JSON.stringify(g.map)},X=${JSON.stringify(g.exc)},XA=${JSON.stringify(excAll)};
+const keys=[];let h=location.hostname;while(h){keys.push(h);const i=h.indexOf('.');if(i<0)break;h=h.slice(i+1);}
+for(const s of keys.slice()){const l=s.split('.');for(let k=1;k<=2&&k<l.length;k++)keys.push(l.slice(0,l.length-k).join('.')+'.*');}
+if(keys.some(k=>XA.includes(k)))return;
+const ex=new Set();for(const k of keys)for(const a of X[k]||[])ex.add(JSON.stringify(a));
+const done=new Set();
+for(const k of keys)for(const a of M[k]||[]){const j=JSON.stringify(a);if(ex.has(j)||done.has(j))continue;done.add(j);try{${info.fn}(...a);}catch(e){}}
+}catch(e){}})();`;
+}
+
+const VALID_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+async function installScriptlets() {
+  if (!(await userScriptsOK())) return 'fallback';
+  const existing = await chrome.userScripts.getScripts();
+  if (existing.length) await chrome.userScripts.unregister({ ids: existing.map(s => s.id) });
+  const cos = await loadCosmetic();
+  if (!cos) return 'userScripts';
+  const p = [...(await paused())];
+  const excludeMatches = p.flatMap(h => [`*://${h}/*`, `*://*.${h}/*`]);
+  const { groups, excAll } = groupScriptlets(cos);
+  const regs = [];
+  for (const [fn, g] of groups) {
+    const code = scriptletCode(g, excAll);
+    const world = g.info.world === 'ISOLATED' ? 'USER_SCRIPT' : 'MAIN';
+    const hosts = [...g.hosts].filter(h => VALID_HOST.test(h));
+    if (hosts.length) regs.push({ id: `os-${fn}`, matches: hosts.map(h => `*://*.${h}/*`), excludeMatches, js: [{ code }], runAt: 'document_start', allFrames: true, world });
+    const ents = [...g.entities].filter(e => /^[a-z0-9.-]+\.\*$/.test(e));
+    if (ents.length) regs.push({ id: `os-e-${fn}`, matches: ['*://*/*'], includeGlobs: ents.flatMap(e => [`*://*.${e}/*`, `*://${e}/*`]), excludeMatches, js: [{ code }], runAt: 'document_start', allFrames: true, world });
+  }
+  try { await chrome.userScripts.register(regs); }
+  catch (e) {
+    console.warn('userScripts.register failed, registering one by one', e);
+    for (const r of regs) await chrome.userScripts.register([r]).catch(err => console.warn('skip', r.id, err));
+  }
+  return 'userScripts';
+}
+
+// Fallback when chrome.userScripts is off: inject per frame as it commits.
+async function injectScriptletsFallback(tabId, frameId, url) {
+  let host;
+  try { host = new URL(url).hostname; } catch { return; }
+  if (!host || isPausedHost(await paused(), host)) return;
+  const cos = await loadCosmetic();
+  if (!cos || !cos.scriptlets) return;
+  const keys = [...hostSuffixes(host), ...entityKeys(host)];
+  const exc = new Set();
+  for (const k of keys) for (const e of cos.scriptletExc[k] || []) exc.add(e);
+  if (keys.some(k => (cos.scriptletExc[k] || []).includes('*'))) return;
+  const calls = new Map();
+  for (const k of keys) for (const key of cos.scriptlets[k] || []) {
+    if (exc.has(key)) continue;
+    const [name, ...args] = JSON.parse(key);
+    const info = SCRIPTLETS[name];
+    if (!info) continue;
+    if (!calls.has(info.fn)) calls.set(info.fn, { info, list: [] });
+    calls.get(info.fn).list.push(args);
+  }
+  if (!calls.size || await userScriptsOK()) return;
+  for (const [fn, { info, list }] of calls) {
+    const world = info.world === 'ISOLATED' ? 'ISOLATED' : 'MAIN';
+    const target = { tabId, frameIds: [frameId] };
+    try {
+      await chrome.scripting.executeScript({ target, files: [`scriptlets/fallback/${fn}.js`], world, injectImmediately: true });
+      await chrome.scripting.executeScript({
+        target, world, injectImmediately: true, args: [fn, list],
+        func: (name, argLists) => {
+          const k = Symbol.for('operashield.scriptlets');
+          const f = self[k] && self[k][name];
+          if (!f) return;
+          for (const a of argLists) { try { f(...a); } catch {} }
+        }
+      });
+    } catch { /* restricted frame */ }
+  }
+}
+
 // ---------- pause (allowlist) ----------
 async function applyPauseRules() {
   const list = [...(await paused())];
-  const removeRuleIds = [PAUSE_RULE_ID];
-  const addRules = list.length ? [{
-    id: PAUSE_RULE_ID, priority: 100, action: { type: 'allowAllRequests' },
-    condition: { requestDomains: list, resourceTypes: ['main_frame', 'sub_frame'] }
-  }] : [];
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [PAUSE_RULE_ID],
+    addRules: list.length ? [{ id: PAUSE_RULE_ID, priority: 100, action: { type: 'allowAllRequests' }, condition: { requestDomains: list, resourceTypes: ['main_frame', 'sub_frame'] } }] : []
+  });
   await registerYouTube();
-}
-
-function isPausedHost(set, host) {
-  return hostSuffixes(host).some(h => set.has(h));
+  await installScriptlets();
 }
 
 // ---------- YouTube ----------
 async function registerYouTube() {
   const opts = await settings();
   const p = await paused();
-  const ids = ['yt-main', 'yt-skip'];
-  try { await chrome.scripting.unregisterContentScripts({ ids }); } catch {}
+  try { await chrome.scripting.unregisterContentScripts({ ids: ['yt-main', 'yt-skip'] }); } catch {}
   if (!opts.youtube || p.has('youtube.com') || p.has('www.youtube.com')) return;
   await chrome.scripting.registerContentScripts([
     { id: 'yt-main', js: ['youtube-main.js'], matches: ['*://*.youtube.com/*'], runAt: 'document_start', world: 'MAIN', allFrames: true },
@@ -179,6 +329,14 @@ async function registerYouTube() {
 }
 
 // ---------- cosmetic injection ----------
+const hideRule = s => `${s}{display:none!important}`;
+// User-origin CSS only beats page CSS when !important.
+const importantRule = r => {
+  const i = r.lastIndexOf('{');
+  const sel = r.slice(0, i), body = r.slice(i + 1, -1);
+  return `${sel}{${body.split(';').map(d => d.trim()).filter(Boolean).map(d => /!important$/i.test(d) ? d : d + ' !important').join(';')}}`;
+};
+
 async function cssForFrame(url) {
   let u;
   try { u = new URL(url); } catch { return null; }
@@ -187,53 +345,86 @@ async function cssForFrame(url) {
   if (isPausedHost(await paused(), host)) return null;
   const cos = await loadCosmetic();
   const user = await userSelectors();
-  const userSels = hostSuffixes(host).flatMap(h => user[h] || []);
-  if (!cos) return userSels.map(s => `${s}{display:none!important}`).join('\n') || null;
   const sfx = hostSuffixes(host);
-  const exc = new Set(cos.exceptions['*'] || []);
+  const keys = [...sfx, ...entityKeys(host)];
+  const userSels = sfx.flatMap(h => user[h] || []);
+  if (!cos) return userSels.map(hideRule).join('\n') || null;
+  const globalExc = new Set(cos.exceptions['*'] || []);
+  const exc = new Set(globalExc);
   let noGeneric = false;
-  for (const h of sfx) {
+  for (const h of keys) {
     for (const s of cos.exceptions[h] || []) exc.add(s);
     if (cos.genericHideHostsSet.has(h)) noGeneric = true;
   }
-  const sels = [];
-  for (const h of sfx) for (const s of cos.specific[h] || []) if (!exc.has(s)) sels.push(s);
-  sels.push(...userSels);
-  let css = sels.map(s => `${s}{display:none!important}`).join('\n');
+  const parts = [];
+  for (const h of keys) for (const s of cos.specific[h] || []) if (!exc.has(s)) parts.push(hideRule(s));
+  for (const h of keys) for (const r of (cos.css || {})[h] || []) parts.push(importantRule(r));
+  for (const s of userSels) parts.push(hideRule(s));
+  let css = parts.join('\n');
   if (!noGeneric) {
-    const globalExc = new Set(cos.exceptions['*'] || []);
-    const hostOnly = [...exc].filter(s => !globalExc.has(s));
-    genericCssCache ??= cos.generic.filter(s => !globalExc.has(s)).map(s => `${s}{display:none!important}`).join('\n');
-    if (!hostOnly.length) css += '\n' + genericCssCache;
-    else css += '\n' + cos.generic.filter(s => !exc.has(s)).map(s => `${s}{display:none!important}`).join('\n');
+    const hostOnly = [...exc].some(s => !globalExc.has(s));
+    genericCssCache ??= cos.generic.filter(s => !globalExc.has(s)).map(hideRule).join('\n');
+    css += '\n' + (hostOnly ? cos.generic.filter(s => !exc.has(s)).map(hideRule).join('\n') : genericCssCache);
   }
   return css;
 }
 
-async function injectCosmetic(tabId, frameId, url) {
-  const css = await cssForFrame(url);
-  if (!css) return;
-  try {
-    await chrome.scripting.insertCSS({ target: { tabId, frameIds: [frameId] }, css, origin: 'USER' });
-  } catch { /* restricted page, closed tab, etc. */ }
+async function proceduralFor(url) {
+  let host;
+  try { host = new URL(url).hostname; } catch { return []; }
+  if (!host || isPausedHost(await paused(), host)) return [];
+  const cos = await loadCosmetic();
+  if (!cos || !cos.procedural) return [];
+  const keys = [...hostSuffixes(host), ...entityKeys(host)];
+  const exc = new Set(cos.exceptions['*'] || []);
+  for (const k of keys) for (const s of cos.exceptions[k] || []) exc.add(s);
+  const out = new Set();
+  for (const k of keys) for (const s of cos.procedural[k] || []) if (!exc.has(s)) out.add(s);
+  return [...out];
 }
 
-chrome.webNavigation.onCommitted.addListener(d => { injectCosmetic(d.tabId, d.frameId, d.url); });
+chrome.webNavigation.onCommitted.addListener(async d => {
+  injectScriptletsFallback(d.tabId, d.frameId, d.url);
+  const css = await cssForFrame(d.url);
+  if (!css) return;
+  try { await chrome.scripting.insertCSS({ target: { tabId: d.tabId, frameIds: [d.frameId] }, css, origin: 'USER' }); } catch {}
+});
+
+// ---------- popup blocking ----------
+chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
+  const cos = await loadCosmetic();
+  if (!cos || !cos.popupSet.size) return;
+  let host;
+  try { host = new URL(d.url).hostname; } catch { return; }
+  if (!hostSuffixes(host).some(h => cos.popupSet.has(h))) return;
+  try {
+    const src = await chrome.tabs.get(d.sourceTabId);
+    if (isPausedHost(await paused(), new URL(src.url).hostname)) return;
+  } catch {}
+  chrome.tabs.remove(d.tabId).catch(() => {});
+  if (total === null) total = await get('total', 0);
+  bump(d.sourceTabId);
+});
 
 // ---------- counters ----------
 const tabCounts = new Map();
 let total = null, totalDirty = false, allowIds = null;
+function bump(tabId) {
+  if (tabId >= 0) tabCounts.set(tabId, (tabCounts.get(tabId) || 0) + 1);
+  total++; totalDirty = true;
+}
 chrome.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0) tabCounts.set(d.tabId, 0); });
 chrome.tabs.onRemoved.addListener(id => tabCounts.delete(id));
 if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
   chrome.declarativeNetRequest.onRuleMatchedDebug.addListener(async info => {
-    if (info.rule.ruleId >= PAUSE_RULE_ID) return;
-    if (info.rule.rulesetId === 'tracking_params') return;
-    allowIds ??= new Set(await get('allowIds', []));
-    if (allowIds.has(info.rule.ruleId)) return; // only count blocks
-    if (info.request.tabId >= 0) tabCounts.set(info.request.tabId, (tabCounts.get(info.request.tabId) || 0) + 1);
+    const { ruleId, rulesetId } = info.rule;
+    if (ruleId >= PAUSE_RULE_ID) return;
+    if (rulesetId === '_dynamic') {
+      allowIds ??= new Set(await get('allowIds', []));
+      if (allowIds.has(ruleId)) return;
+    } else if (ruleId >= STATIC_ALLOW_ID_BASE) return;
     if (total === null) total = await get('total', 0);
-    total++; totalDirty = true;
+    bump(info.request.tabId);
   });
 }
 setInterval(() => { if (totalDirty) { totalDirty = false; set('total', total); } }, 5000);
@@ -246,6 +437,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 async function handle(msg, sender) {
   switch (msg.type) {
+    case 'cosmeticInit': {
+      const procedural = await proceduralFor(msg.url);
+      if (procedural.length && sender.tab && msg.token) {
+        await chrome.scripting.insertCSS({ target: { tabId: sender.tab.id, frameIds: [sender.frameId] }, css: `[${msg.token}]{display:none!important}`, origin: 'USER' }).catch(() => {});
+      }
+      return { procedural };
+    }
+    case 'insertCSS':
+      if (sender.tab) await chrome.scripting.insertCSS({ target: { tabId: sender.tab.id, frameIds: [sender.frameId] }, css: msg.css, origin: 'USER' }).catch(() => {});
+      return { ok: true };
     case 'getState': {
       const tab = msg.tabId != null ? await chrome.tabs.get(msg.tabId).catch(() => null) : null;
       let host = '';
@@ -254,17 +455,17 @@ async function handle(msg, sender) {
       if (tabCount == null && msg.tabId != null) {
         try { tabCount = (await chrome.declarativeNetRequest.getMatchedRules({ tabId: msg.tabId })).rulesMatchedInfo.length; } catch { tabCount = 0; }
       }
-      const p = await paused();
       const user = await userSelectors();
       return {
-        host, paused: host ? isPausedHost(p, host) : false, tabCount: tabCount || 0,
+        host, paused: host ? isPausedHost(await paused(), host) : false, tabCount: tabCount || 0,
         total: total ?? await get('total', 0), meta: await get('meta', null), status: await get('status', null),
-        settings: await settings(), userCount: host ? hostSuffixes(host).reduce((n, h) => n + (user[h] || []).length, 0) : 0
+        settings: await settings(), userScripts: await userScriptsOK(), extId: chrome.runtime.id,
+        userCount: host ? hostSuffixes(host).reduce((n, h) => n + (user[h] || []).length, 0) : 0
       };
     }
     case 'setPaused': {
       const p = await paused();
-      const host = msg.host.toLowerCase();
+      const host = msg.host.toLowerCase().replace(/^www\./, '');
       if (msg.paused) p.add(host); else for (const h of hostSuffixes(host)) { p.delete(h); p.delete('www.' + h); }
       await set('paused', [...p]);
       await applyPauseRules();
@@ -282,7 +483,7 @@ async function handle(msg, sender) {
     case 'addUserSelector': {
       const host = msg.host.toLowerCase().replace(/^www\./, '');
       const u = await userSelectors();
-      (u[host] ||= []).includes(msg.selector) || u[host].push(msg.selector);
+      if (!(u[host] ||= []).includes(msg.selector)) u[host].push(msg.selector);
       await set('userSelectors', u);
       return { ok: true };
     }
@@ -292,11 +493,12 @@ async function handle(msg, sender) {
       await set('userSelectors', u);
       return { ok: true };
     }
-    case 'startPicker': {
+    case 'startPicker':
       await chrome.scripting.executeScript({ target: { tabId: msg.tabId }, files: ['picker.js'] });
       return { ok: true };
-    }
-    case 'cssForUrl': return { css: await cssForFrame(msg.url) }; // used by tests
+    case 'getUserFilters': return { text: await get('userFilters', '') };
+    case 'setUserFilters': await set('userFilters', msg.text); return { result: await compileUserFilters() };
+    case 'reinstallScriptlets': return { mode: await installScriptlets() };
   }
 }
 
@@ -304,8 +506,8 @@ async function handle(msg, sender) {
 async function ensureFresh() {
   const meta = await get('meta', null);
   if (!meta || Date.now() - meta.updatedAt > UPDATE_EVERY_MIN * 60_000) await updateFilters();
+  else { await applyStaticRulesets(); await installScriptlets(); }
 }
-
 chrome.runtime.onInstalled.addListener(async () => {
   chrome.alarms.create('update', { periodInMinutes: UPDATE_EVERY_MIN });
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
@@ -313,8 +515,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   await applyPauseRules();
   await ensureFresh();
 });
-chrome.runtime.onStartup.addListener(async () => {
-  await registerYouTube();
-  await ensureFresh();
+chrome.runtime.onStartup.addListener(async () => { await registerYouTube(); await ensureFresh(); });
+chrome.alarms.onAlarm.addListener(async a => {
+  if (a.name === 'update') updateFilters();
+  // Pick up "Allow user scripts" being switched on without needing a restart.
+  if (a.name === 'usercheck' && await userScriptsOK()) {
+    const regs = await chrome.userScripts.getScripts();
+    const cos = await loadCosmetic();
+    if (!regs.length && cos && Object.keys(cos.scriptlets || {}).length) installScriptlets();
+  }
 });
-chrome.alarms.onAlarm.addListener(a => { if (a.name === 'update') updateFilters(); });
+chrome.alarms.create('usercheck', { periodInMinutes: 1 });
