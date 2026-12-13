@@ -469,12 +469,36 @@ async function checkPopup(tabId, url) {
     bump(w.srcTab);
   }
 }
+// "Tab-under": the site opens the real page in a new tab and sends the ORIGINAL tab to an ad.
+const spawned = new Map(); // source tabId -> { src, at }
+async function isTabUnder(url, srcUrl) {
+  let t, s;
+  try { t = new URL(url); s = new URL(srcUrl); } catch { return false; }
+  if (!/^https?:$/.test(t.protocol) || baseDomain(t.hostname) === baseDomain(s.hostname)) return false;
+  if (isPausedHost(await paused(), s.hostname)) return false;
+  const P = await popupData();
+  if (!P) return false;
+  if (hostSuffixes(t.hostname).some(h => P.domains.has(h))) return true;      // known ad server
+  return siteKeys(s.hostname).some(k => P.sites.has(k));                      // known pop-up site
+}
 chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
   let src = '';
   try { src = (await chrome.tabs.get(d.sourceTabId)).url; } catch {}
   if (!src) return;
+  spawned.set(d.sourceTabId, { src, at: Date.now() });
   popupWatch.set(d.tabId, { src, srcTab: d.sourceTabId, until: Date.now() + 8000 });
   checkPopup(d.tabId, d.url);
+});
+chrome.webNavigation.onBeforeNavigate.addListener(async d => {
+  if (d.frameId !== 0) return;
+  const s = spawned.get(d.tabId);
+  if (!s || Date.now() - s.at > 4000) return;
+  if (await isTabUnder(d.url, s.src)) {
+    spawned.delete(d.tabId);
+    chrome.tabs.update(d.tabId, { url: s.src }).catch(() => {});   // put the original page back
+    if (total === null) total = await get('total', 0);
+    bump(d.tabId);
+  }
 });
 // Pop-ups often open as about:blank or a harmless URL, then redirect to the ad.
 chrome.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0 && popupWatch.has(d.tabId)) checkPopup(d.tabId, d.url); });
