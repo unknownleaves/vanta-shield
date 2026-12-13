@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "OperaShield",
+  "version": "1.0.0",
+  "description": "Fast ad, tracker and malware blocker for Opera. Uses auto-updating EasyList, EasyPrivacy and uBlock filter lists.",
+  "minimum_chrome_version": "121",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "OperaShield",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "scripting",
+    "webNavigation",
+    "tabs"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "tracking_params", "enabled": true, "path": "rules/tracking-params.json" }
+    ]
+  }
+}
