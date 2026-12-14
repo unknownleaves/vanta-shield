@@ -474,22 +474,25 @@ async function checkPopup(tabId, url) {
   }
 }
 // "Tab-under": the site opens the real page in a new tab and sends the ORIGINAL tab to an ad.
-const spawned = new Map(); // source tabId -> { src, at }
-async function isTabUnder(url, srcUrl) {
-  let t, s;
-  try { t = new URL(url); s = new URL(srcUrl); } catch { return false; }
-  if (!/^https?:$/.test(t.protocol) || baseDomain(t.hostname) === baseDomain(s.hostname)) return false;
-  if (isPausedHost(await paused(), s.hostname)) return false;
+const spawned = new Map(); // source tabId -> { src, at, child, childUrl }
+async function isTabUnder(url, s) {
+  let t, o;
+  try { t = new URL(url); o = new URL(s.src); } catch { return false; }
+  if (!/^https?:$/.test(t.protocol) || baseDomain(t.hostname) === baseDomain(o.hostname)) return false;
+  if (isPausedHost(await paused(), o.hostname)) return false;
   const P = await popupData();
-  if (!P) return false;
-  if (hostSuffixes(t.hostname).some(h => P.domains.has(h))) return true;      // known ad server
-  return siteKeys(s.hostname).some(k => P.sites.has(k));                      // known pop-up site
+  if (P && hostSuffixes(t.hostname).some(h => P.domains.has(h))) return true;   // known ad server
+  if (P && siteKeys(o.hostname).some(k => P.sites.has(k))) return true;         // known pop-up site
+  // Any site: it just opened one of its OWN pages in a new tab and is now sending you elsewhere.
+  let childUrl = s.childUrl;
+  try { const c = await chrome.tabs.get(s.child); childUrl = c.pendingUrl || c.url || childUrl; } catch {}
+  try { return baseDomain(new URL(childUrl).hostname) === baseDomain(o.hostname); } catch { return false; }
 }
 chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
   let src = '';
   try { src = (await chrome.tabs.get(d.sourceTabId)).url; } catch {}
   if (!src) return;
-  spawned.set(d.sourceTabId, { src, at: Date.now() });
+  spawned.set(d.sourceTabId, { src, at: Date.now(), child: d.tabId, childUrl: d.url });
   popupWatch.set(d.tabId, { src, srcTab: d.sourceTabId, until: Date.now() + 8000 });
   checkPopup(d.tabId, d.url);
 });
@@ -497,7 +500,7 @@ chrome.webNavigation.onBeforeNavigate.addListener(async d => {
   if (d.frameId !== 0) return;
   const s = spawned.get(d.tabId);
   if (!s || Date.now() - s.at > 4000) return;
-  if (await isTabUnder(d.url, s.src)) {
+  if (await isTabUnder(d.url, s)) {
     spawned.delete(d.tabId);
     chrome.tabs.update(d.tabId, { url: s.src }).catch(() => {});   // put the original page back
     if (total === null) total = await get('total', 0);

@@ -19,3 +19,11 @@ hentai18.net##+js(acs, document.querySelectorAll, popMagic)
 ! ---- 9anime clones (pop-unders) ----
 9anime.*##+js(nowoif)
 *$popup,3p,domain=9anime.me.ke
+
+! ---- Push/pop ad network landers (seen from hentai18.net, Dec 2026) ----
+||boureluvies.cfd^$document
+||boureluvies.cfd^
+&param_3=nortb_fallback$document,popup
+?scontext_r=$document,popup
+! Throwaway .cfd domains used for ad and scam landers: block when another site sends you there
+||cfd^$document,3p
