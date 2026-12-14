@@ -340,7 +340,7 @@ async function registerYouTube() {
     { id: 'yt-skip', js: ['youtube-skip.js'], matches: ['*://*.youtube.com/*'], runAt: 'document_start', allFrames: false });
   if (opts.popupGuard) {
     const excludeMatches = [...p].flatMap(h => [`*://${h}/*`, `*://*.${h}/*`]);
-    scripts.push({ id: 'popup-guard', js: ['popup-guard.js'], matches: ['http://*/*', 'https://*/*'], ...(excludeMatches.length ? { excludeMatches } : {}), runAt: 'document_start', world: 'MAIN', allFrames: true });
+    scripts.push({ id: 'popup-guard', js: ['popup-guard.js'], matches: ['http://*/*', 'https://*/*'], ...(excludeMatches.length ? { excludeMatches } : {}), runAt: 'document_start', world: 'MAIN', allFrames: true, matchOriginAsFallback: true });
   }
   if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
 }

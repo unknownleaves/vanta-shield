@@ -1,0 +1,21 @@
+! Title: Vanta Shield filters
+! Description: Fixes and blocks maintained by Vanta Shield. Updated independently of the extension.
+! Homepage: https://github.com/unknownleaves/vanta-shield
+! License: GPLv3
+! Expires: 1 day
+
+! ---- Fake "click Allow to prove you're not a robot" push-notification scam pages ----
+/l/DMP_picture_captcha$document
+/DMP_picture_captcha$document,subdocument
+/l/DMP_*captcha$document
+||gibboncaliver.cfd^$document
+||gibboncaliver.cfd^
+
+! ---- hentai18.net (pop-unders) ----
+hentai18.net##+js(nowoif)
+hentai18.net##+js(acs, document.querySelectorAll, popMagic)
+*$popup,3p,domain=hentai18.net
+
+! ---- 9anime clones (pop-unders) ----
+9anime.*##+js(nowoif)
+*$popup,3p,domain=9anime.me.ke

@@ -51,6 +51,31 @@
     }
   });
 
+  // Fake "click Allow to prove you're not a robot" pages: refuse their notification request.
+  const scamText = () => {
+    const t = ((document.title || '') + ' ' + (document.body ? document.body.innerText : '')).slice(0, 5000);
+    return /\b(press|click|tap|hit)\s+(the\s+)?["'\u201c\u2018]?allow\b/i.test(t) &&
+      /(robot|captcha|verify|verification|human|18\s*\+|age|adult|download|video|continue|access)/i.test(t);
+  };
+  if (window.Notification && Notification.requestPermission) {
+    const realReq = Notification.requestPermission;
+    Notification.requestPermission = new Proxy(realReq, {
+      apply(target, thisArg, args) {
+        if (scamText()) { const cb = args[0]; if (typeof cb === 'function') try { cb('denied'); } catch {} return Promise.resolve('denied'); }
+        return Reflect.apply(target, thisArg, args);
+      }
+    });
+  }
+  if (window.PushManager && PushManager.prototype.subscribe) {
+    const realSub = PushManager.prototype.subscribe;
+    PushManager.prototype.subscribe = new Proxy(realSub, {
+      apply(target, thisArg, args) {
+        if (scamText()) return Promise.reject(new DOMException('Registration failed - permission denied', 'NotAllowedError'));
+        return Reflect.apply(target, thisArg, args);
+      }
+    });
+  }
+
   // 2. Script-made link clicks (a hidden <a target="_blank"> clicked by code)
   const realClick = HTMLElement.prototype.click;
   HTMLElement.prototype.click = new Proxy(realClick, {

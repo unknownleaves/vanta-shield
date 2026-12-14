@@ -229,7 +229,8 @@ export class Compiler {
     let f = line;
     if (f.startsWith('@@')) { allow = true; f = f.slice(2); }
     let opts = '';
-    const isRegex = f.startsWith('/') && f.length > 2;
+    // A regex filter is /.../ (optionally followed by $options); "/path/file.js$script" is a plain path filter.
+    const isRegex = f.length > 2 && f.startsWith('/') && /\/(\$[^/]*)?$/.test(f) && !/^\/[^/]*$/.test(f.replace(/\$[^/]*$/, ''));
     let dollar = -1;
     if (isRegex) {
       const m = /\/\$([^/]*)$/.exec(f);
@@ -310,6 +311,15 @@ export class Compiler {
 
     if (badfilter) { this.badfilters.add(line.replace(/[$,]badfilter\b/, '').replace(/\$$/, '')); return; }
 
+    if (popup && (types || documentOnly)) {
+      // e.g. "$document,popup": record the pop-up part, then build the network rule as usual.
+      const r = { p: f, raw: line };
+      if (cond.initiatorDomains) r.i = cond.initiatorDomains;
+      if (cond.excludedInitiatorDomains) r.x = cond.excludedInitiatorDomains;
+      if (domainType === 'thirdParty') r.t = 1;
+      if (!allow && this.popupRules.length < 8000) this.popupRules.push(r);
+      popup = false;
+    }
     if (popup && !types) {
       // Popup-only filter: handled by the extension's popup engine, not DNR.
       const pm = PURE_DOMAIN_RE.exec(f.toLowerCase());

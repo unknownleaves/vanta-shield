@@ -6,6 +6,7 @@ const AG = `${GH}/AdguardTeam/FiltersRegistry/master/platforms/extension/ublock/
 // role 'static': network rules ship as bundled static rulesets (rebuilt daily on GitHub);
 //                cosmetic + scriptlet filters are still refreshed daily here
 export const LISTS = [
+  { id: 'vanta', name: 'Vanta Shield filters', role: 'core', trusted: true, urls: [`${GH}/unknownleaves/vanta-shield/main/filters/vanta-filters.txt`] },
   { id: 'easylist', name: 'EasyList', role: 'core', urls: [`${GH}/easylist/easylist/gh-pages/easylist.txt`, 'https://easylist.to/easylist/easylist.txt'] },
   { id: 'ubo', name: 'uBlock filters', role: 'core', trusted: true, urls: [`${UA}/filters.txt`] },
   { id: 'ubo-quick', name: 'uBlock quick fixes', role: 'core', trusted: true, urls: [`${UA}/quick-fixes.txt`] },
