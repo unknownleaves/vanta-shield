@@ -15,6 +15,10 @@ const redirects = JSON.parse(fs.readFileSync(path.join(src, 'war/map.json'), 'ut
 const { LISTS } = await import(path.join(src, 'lists.js'));
 
 async function fetchList(list) {
+  try { return await fetchListStrict(list); }
+  catch (e) { console.warn('skipping list', list.id, String(e.message || e)); return []; }
+}
+async function fetchListStrict(list) {
   if (localDir && fs.existsSync(path.join(localDir, list.id + '.txt'))) return [fs.readFileSync(path.join(localDir, (list.id === 'ubo' ? 'ubo-full' : list.id) + '.txt'), 'utf8')];
   const r = await fetch(list.urls[0]);
   if (!r.ok) throw new Error(`${r.status} ${list.urls[0]}`);
