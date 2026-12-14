@@ -7,7 +7,7 @@ export const STATIC_ALLOW_ID_BASE = 500000; // static ruleset allow rules use id
 const PAUSE_RULE_ID = 1_000_000;
 const USER_RULE_BASE = 900_000;
 const UPDATE_EVERY_MIN = 24 * 60;
-const DEFAULT_SETTINGS = { cookies: true, annoyances: false, youtube: true, adguard: true, adguardTracking: true };
+const DEFAULT_SETTINGS = { cookies: true, annoyances: false, youtube: true, adguard: true, adguardTracking: true, popupGuard: true };
 
 // Browsers differ in how many dynamic rules an extension may add (Chromium 30k, Firefox 5k).
 const DNR = chrome.declarativeNetRequest;
@@ -333,12 +333,16 @@ async function applyPauseRules() {
 async function registerYouTube() {
   const opts = await settings();
   const p = await paused();
-  try { await chrome.scripting.unregisterContentScripts({ ids: ['yt-main', 'yt-skip'] }); } catch {}
-  if (!opts.youtube || p.has('youtube.com') || p.has('www.youtube.com')) return;
-  await chrome.scripting.registerContentScripts([
+  try { await chrome.scripting.unregisterContentScripts({ ids: ['yt-main', 'yt-skip', 'popup-guard'] }); } catch {}
+  const scripts = [];
+  if (opts.youtube && !p.has('youtube.com') && !p.has('www.youtube.com')) scripts.push(
     { id: 'yt-main', js: ['youtube-main.js'], matches: ['*://*.youtube.com/*'], runAt: 'document_start', world: 'MAIN', allFrames: true },
-    { id: 'yt-skip', js: ['youtube-skip.js'], matches: ['*://*.youtube.com/*'], runAt: 'document_start', allFrames: false }
-  ]);
+    { id: 'yt-skip', js: ['youtube-skip.js'], matches: ['*://*.youtube.com/*'], runAt: 'document_start', allFrames: false });
+  if (opts.popupGuard) {
+    const excludeMatches = [...p].flatMap(h => [`*://${h}/*`, `*://*.${h}/*`]);
+    scripts.push({ id: 'popup-guard', js: ['popup-guard.js'], matches: ['http://*/*', 'https://*/*'], ...(excludeMatches.length ? { excludeMatches } : {}), runAt: 'document_start', world: 'MAIN', allFrames: true });
+  }
+  if (scripts.length) await chrome.scripting.registerContentScripts(scripts);
 }
 
 // ---------- cosmetic injection ----------
@@ -595,7 +599,7 @@ async function handle(msg, sender) {
       const s = await settings();
       s[msg.key] = msg.value;
       await set('settings', s);
-      if (msg.key === 'youtube') await registerYouTube();
+      if (msg.key === 'youtube' || msg.key === 'popupGuard') await registerYouTube();
       else updateFilters();
       return { ok: true };
     }
