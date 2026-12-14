@@ -511,6 +511,27 @@ chrome.webNavigation.onBeforeNavigate.addListener(async d => {
 chrome.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0 && popupWatch.has(d.tabId)) checkPopup(d.tabId, d.url); });
 chrome.webNavigation.onCommitted.addListener(d => { if (d.frameId === 0 && popupWatch.has(d.tabId)) checkPopup(d.tabId, d.url); });
 
+// ---------- blocked ad pages: don't leave the user staring at an error ----------
+// When a page sends a tab (or a pop-up) to an ad that gets blocked, go back / close instead.
+const lastPage = new Map(); // tabId -> last committed http(s) page
+chrome.webNavigation.onCommitted.addListener(d => {
+  if (d.frameId === 0 && /^https?:/.test(d.url)) lastPage.set(d.tabId, d.url);
+});
+chrome.tabs.onRemoved.addListener(id => { lastPage.delete(id); spawned.delete(id); popupWatch.delete(id); });
+chrome.webNavigation.onErrorOccurred.addListener(async d => {
+  if (d.frameId !== 0 || !/ERR_BLOCKED_BY_CLIENT/.test(d.error || '')) return;
+  const w = popupWatch.get(d.tabId);
+  if (w && Date.now() - w.until < 30000) {        // a pop-up/new tab whose ad was blocked: close it
+    popupWatch.delete(d.tabId);
+    chrome.tabs.remove(d.tabId).catch(() => {});
+    return;
+  }
+  const prev = lastPage.get(d.tabId);
+  if (!prev) return;                                // typed into a fresh tab: show the block page
+  try { if (baseDomain(new URL(prev).hostname) === baseDomain(new URL(d.url).hostname)) return; } catch { return; }
+  chrome.tabs.update(d.tabId, { url: prev }).catch(() => {});   // redirected to a blocked ad: go back
+});
+
 // ---------- counters ----------
 // Unpacked installs get a live hook (onRuleMatchedDebug). Store installs don't, so there we
 // read matched rules per tab when a page is left or the popup asks.
