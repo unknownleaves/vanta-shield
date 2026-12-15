@@ -47,25 +47,25 @@ async function frame(file, html, w = 1280, h = 800) {
 }
 await frame(OUT + '/screenshot-1.png', `<div class="brand"><img src="${icon}">Vanta Shield</div>
   <h1>Ads, trackers and malware: <em>gone.</em></h1>
-  <p class="sub">Around 95,000 network rules and 100,000 page filters from EasyList, uBlock Origin and AdGuard, refreshed every day.</p>
+  <p class="sub">Around 95,000 network rules and 100,000 page filters, refreshed every day.</p>
   <ul><li>Blocks ads &amp; pop-ups</li><li>Stops trackers</li><li>Blocks scam &amp; malware sites</li><li>Cleans tracking tags from links</li></ul>
   <img class="pop" src="${b64('/tmp/popup-a.png')}">`);
 await frame(OUT + '/screenshot-2.png', `<div class="brand"><img src="${icon}">Vanta Shield</div>
   <h1>Beats <em>anti-adblock</em> walls.</h1>
-  <p class="sub">Runs uBlock Origin-compatible scriptlets and advanced hiding rules: hides "Sponsored" posts, removes overlays, unlocks scrolling, and strips YouTube ads.</p>
+  <p class="sub">Advanced hiding rules remove "Sponsored" posts and overlays, unlock scrolling, stop pop-ups and strip YouTube ads.</p>
   <ul><li>YouTube ad removal</li><li>Cookie-notice hiding</li><li>Hide-an-element picker</li><li>Your own filters</li></ul>
   <img class="pop" src="${b64('/tmp/popup-b.png')}" style="width:330px;top:40px;right:140px">`);
 await frame(OUT + '/screenshot-3.png', `<div class="brand"><img src="${icon}">Vanta Shield</div>
   <h1>Private by <em>design.</em></h1>
   <p class="sub">Blocking runs inside your browser's own engine. No accounts, no analytics, no data collection. Open source under GPLv3.</p>
-  <ul><li>Zero data collected</li><li>Pause on any site in one click</li><li>Works in Chrome, Edge, Opera, Brave, Firefox</li><li>Daily filter updates</li></ul>
+  <ul><li>Zero data collected</li><li>Pause on any site in one click</li><li>Works on every website</li><li>Daily filter updates</li></ul>
   <img class="pop" src="${b64('/tmp/popup-a.png')}">`);
 await frame(OUT + '/promo-440x280.png', `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
   <img src="${icon}" style="width:96px"><div style="font-size:34px;font-weight:800;letter-spacing:-.5px">Vanta Shield</div>
   <div style="font-size:16px;color:#a9b0bd">Ads, trackers &amp; malware: gone.</div></div>`, 440, 280);
 await frame(OUT + '/marquee-1400x560.png', `<div class="brand" style="top:80px"><img src="${icon}">Vanta Shield</div>
   <h1 style="top:170px;width:700px">Ads, trackers and malware: <em>gone.</em></h1>
-  <p class="sub" style="top:330px;width:620px">uBlock-grade filtering, AdGuard lists, anti-adblock fixes and YouTube ad removal.</p>
+  <p class="sub" style="top:330px;width:620px">Anti-adblock fixes, pop-up blocking and YouTube ad removal.</p>
   <img class="pop" src="${b64('/tmp/popup-a.png')}" style="top:60px;right:120px;width:360px">`, 1400, 560);
 await b.close();
 console.log('done');

@@ -4,38 +4,40 @@
 Vanta Shield
 
 ## Short description (≤132 chars)
-Fast ad, tracker and malware blocker: uBlock-grade filters, AdGuard lists, anti-adblock fixes and YouTube ad removal.
+Fast ad, tracker and malware blocker with anti-adblock fixes, pop-up blocking and YouTube ad removal.
 
 ## Category
-Chrome Web Store: Privacy & Security (or "Workflow & Planning" > not used). Opera add-ons: Privacy & Security. Edge: Productivity.
+Privacy & Security (or Tools)
 
-## Full description
-Vanta Shield blocks ads, trackers and malware sites, quickly and quietly.
+## Full description (no third-party product names: Chrome rejects lists of names as keyword spam)
+Vanta Shield blocks ads, trackers, pop-ups and dangerous sites, so pages load faster and cleaner.
 
 WHAT IT BLOCKS
-• Ads: banners, video ads, pop-ups and pop-unders, sponsored posts
-• Trackers and analytics that follow you across sites
-• Known malware, scam and phishing domains
-• Tracking tags in links (utm_, fbclid, gclid and 300+ more)
-• Cookie-consent nags (optional annoyance filters too)
+• Banner, video and sponsored ads
+• Pop-ups, pop-unders and pages that redirect you to ads
+• Trackers and analytics that follow you from site to site
+• Known malware, scam and phishing sites, including fake "click Allow" notification scams
+• Tracking tags added to links you open
+• Cookie-consent banners (optional extra filters for other annoyances)
 
 WHY IT'S DIFFERENT
-• Big filter set on by default: EasyList, EasyPrivacy, uBlock Origin filters, AdGuard Base, AdGuard Tracking Protection, AdGuard URL Tracking and Peter Lowe's list. That's about 95,000 network rules and over 100,000 page filters.
-• Lists refresh every day, without waiting for an extension update.
-• Anti-adblock fixes: runs uBlock Origin-compatible scriptlets and advanced hiding rules (hides posts by text, removes overlays, unlocks scrolling).
-• YouTube: strips ads from the player and skips any that slip through.
-• Fast: blocking runs in the browser's own engine, not in JavaScript.
+• Around 95,000 network rules and 100,000 page filters, on by default
+• Filters refresh every day, without waiting for an extension update
+• Anti-adblock fixes: gets past "please disable your adblocker" walls on many sites
+• Strict pop-up protection on every site: a new tab only opens when it matches what you clicked
+• YouTube: removes ads from the player and skips any that slip through
+• Fast: blocking runs inside the browser's own engine
 
 YOUR CONTROLS
-• One-click pause per site
+• Pause protection on any site with one click
 • "Hide an element" picker for anything left over
-• "My filters": write your own rules in uBlock / Adblock Plus syntax
-• Count of what was blocked on each page
+• "My filters" for writing your own rules
+• See how much was blocked on each page
 
 PRIVACY
-No data collection, no analytics, no accounts. Open source (GPLv3): https://github.com/unknownleaves/vanta-shield
+No data collection, no analytics, no accounts. Open source.
 
-TIP: For the strongest anti-adblock protection, switch on "Allow user scripts" for Vanta Shield. The welcome page shows you how.
+TIP: For the strongest protection, switch on "Allow user scripts" for Vanta Shield. The welcome page shows you how.
 
 ## Privacy policy URL
 https://github.com/unknownleaves/vanta-shield/blob/main/PRIVACY.md
