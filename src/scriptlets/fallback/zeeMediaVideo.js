@@ -2,13 +2,13 @@
 (function(){const scriptletGlobals={};
 
 function zeeMediaVideo() {
-    const check = ( ) => {
+    const checkNow = ( ) => {
         if ( self.KalturaPlayer?.setup && typeof self.invokeVideoPlayer === 'function' ) {
-            self.invokeVideoPlayer(self.adTagUrlValue || '');
-        } else {
-            setTimeout(check, 150);
+            return self.invokeVideoPlayer(self.adTagUrlValue || '');
         }
+        checkLater();
     };
-    setTimeout(check, 150);
+    const checkLater = self.setTimeout.bind(null, checkNow, 150);
+    checkLater();
 }
 const k=Symbol.for('vantashield.scriptlets');(self[k]||(self[k]={}))["zeeMediaVideo"]=zeeMediaVideo;})();
