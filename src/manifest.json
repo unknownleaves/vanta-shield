@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vanta Shield",
-  "version": "2.1.8",
+  "version": "2.1.9",
   "description": "Fast ad, tracker and malware blocker with anti-adblock fixes, pop-up blocking and YouTube ad removal.",
   "minimum_chrome_version": "121",
   "icons": {

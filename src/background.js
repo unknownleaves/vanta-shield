@@ -496,13 +496,39 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener(async d => {
   popupWatch.set(d.tabId, { src, srcTab: d.sourceTabId, until: Date.now() + 8000 });
   checkPopup(d.tabId, d.url);
 });
+const handledTabs = new Map(); // tabId -> time until which the blocked-page handler leaves it alone
+// The page the site opened in the new tab, once it's known (new tabs often start as about:blank).
+async function childPage(s) {
+  let src;
+  try { src = new URL(s.src); } catch { return null; }
+  for (let i = 0; i < 8; i++) {
+    let u = s.childUrl;
+    try { const c = await chrome.tabs.get(s.child); u = c.pendingUrl || c.url || u; } catch { return null; }
+    try {
+      const x = new URL(u);
+      if (/^https?:$/.test(x.protocol)) return baseDomain(x.hostname) === baseDomain(src.hostname) ? x.href : null;
+    } catch {}
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return null;
+}
 chrome.webNavigation.onBeforeNavigate.addListener(async d => {
   if (d.frameId !== 0) return;
   const s = spawned.get(d.tabId);
   if (!s || Date.now() - s.at > 4000) return;
   if (await isTabUnder(d.url, s)) {
     spawned.delete(d.tabId);
-    chrome.tabs.update(d.tabId, { url: s.src }).catch(() => {});   // put the original page back
+    handledTabs.set(d.tabId, Date.now() + 5000);   // stop the blocked-page handler undoing this
+    // Keep everything in ONE tab: load the page the site opened (e.g. the next chapter) right here
+    // and close the extra tab. If that page isn't known/same-site, just put the original page back.
+    const target = await childPage(s);
+    if (target) {
+      chrome.tabs.update(d.tabId, { url: target }).catch(() => {});
+      chrome.tabs.remove(s.child).catch(() => {});
+      popupWatch.delete(s.child);
+    } else {
+      chrome.tabs.update(d.tabId, { url: s.src }).catch(() => {});
+    }
     if (total === null) total = await get('total', 0);
     bump(d.tabId);
   }
@@ -520,6 +546,7 @@ chrome.webNavigation.onCommitted.addListener(d => {
 chrome.tabs.onRemoved.addListener(id => { lastPage.delete(id); spawned.delete(id); popupWatch.delete(id); });
 chrome.webNavigation.onErrorOccurred.addListener(async d => {
   if (d.frameId !== 0 || !/ERR_BLOCKED_BY_CLIENT/.test(d.error || '')) return;
+  if ((handledTabs.get(d.tabId) || 0) > Date.now()) return;
   const w = popupWatch.get(d.tabId);
   if (w && Date.now() - w.until < 30000) {        // a pop-up/new tab whose ad was blocked: close it
     popupWatch.delete(d.tabId);
